@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **purgekv-server gives RAM back when macOS runs short.** Below `--min-free` percent of
+  RAM available (default 15, from `kern.memorystatus_level`), it drops cached chats from
+  RAM, least recently used first, until that much is free again (all of them at critical
+  pressure), cancels prefetched reads, and calls `mx.clear_cache()` so the memory goes back
+  to macOS, not MLX's buffer pool. The chats stay on the SSD. Prefetch also pauses within
+  5 points of the threshold. The pressure level alone isn't used: a 16 GB Mac sits at
+  "warning" while idle. Checked with a forced threshold on a real server (Llama 3.2 1B):
+  chats were dropped and read back, replies identical to stock (6/6).
+- `research/bench_sessions.py`: new coding-agent sessions that share one long system
+  prompt, before and after a restart.
+
+### Fixed
+- **A new chat could delete an older one from the SSD.** If it shared only the system
+  prompt with a saved chat and was at least as long, the saved chat was treated as an
+  earlier copy of it and deleted, so coming back to it meant recomputing it. It happened
+  when the server saves only at the end of each reply (mlx-lm's path for models it can't
+  batch). A chat now replaces a saved one only if it repeats the end of that chat's last
+  reply; a new session or a regenerated reply keeps the original.
+- New sessions now share the system prompt's file on disk. When two saved chats matched a
+  new chat equally far, the first one found was used even if its files didn't split at
+  the match, so the system prompt was written again.
+
 ## 0.4.2 — 2026-11-27
 
 ### Fixed

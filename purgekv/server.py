@@ -1,7 +1,8 @@
 """purgekv-server: mlx_lm.server with an SSD tier for its prompt cache.
 
   purgekv-server --model mlx-community/Llama-3.2-3B-Instruct-4bit \\
-                 --prompt-cache-bytes 4GB [--kv-dir DIR] [--disk-gb 20] [--prefetch-gb 2] [--kv-bits 8]
+                 --prompt-cache-bytes 4GB [--kv-dir DIR] [--disk-gb 20] [--min-free 15]
+                 [--prefetch-gb 2] [--kv-bits 8]
 
 Every flag of `mlx_lm.server` works; the OpenAI-compatible API is unchanged, so any
 client (chat apps, coding agents) gets this with no code changes. What it adds:
@@ -12,6 +13,10 @@ client (chat apps, coding agents) gets this with no code changes. What it adds:
     reloaded from SSD instead of recomputed.
   * Disk limit: --disk-gb (default 20, 0 = no limit) caps the SSD tier. Past it, the
     chats used least recently are deleted first; the newest chat is always kept.
+  * Gives RAM back: when less than --min-free percent (default 15) of the Mac's RAM is
+    available, cached chats are dropped from RAM, least recently used first, until it
+    is (all of them at critical pressure). They stay on the SSD, so nothing is lost and
+    the Mac does not swap. 0 turns this off.
   * Think-time prefetch: a chat that just got a reply is waiting on its user or on a
     tool (agents). If it is pushed out of RAM, the server reads it back from SSD in the
     background, oldest-waiting first, up to --prefetch-gb, so the next request does
@@ -32,7 +37,7 @@ from mlx_lm.models.cache import (KVCache, LRUPromptCache, QuantizedKVCache, can_
 from .segstore import SegmentKVStore, INDEX
 
 CONFIG = {"kv_dir": os.path.expanduser("~/.cache/purgekv/server"), "prefetch_bytes": 2 << 30,
-          "disk_bytes": 20 << 30, "ram_bytes": None}
+          "disk_bytes": 20 << 30, "ram_bytes": None, "min_free": 15}
 log = logging.getLogger("purgekv")
 
 # When is reading a saved chat back worth it? Reading one token's KV from SSD measured
@@ -42,6 +47,38 @@ log = logging.getLogger("purgekv")
 # only a chat template's header (~20 tokens) with a saved one read all of that chat.
 MIN_REUSE = 64
 READ_RATIO = 16
+TAIL = 8  # tokens of a chat's last reply that a continuation of it must repeat
+RELIEVE_EVERY = 2.0  # seconds between memory checks that free RAM: let macOS catch up
+
+
+def memory():
+    """(percent of RAM available, critical?) from macOS, or None elsewhere.
+    kern.memorystatus_level is what `memory_pressure` prints as "memory free percentage".
+    The pressure level alone is a poor signal: a 16 GB Mac sits at "warning" while idle."""
+    try:
+        import ctypes
+        libc = ctypes.CDLL(None)
+        out = []
+        for name in (b"kern.memorystatus_level", b"kern.memorystatus_vm_pressure_level"):
+            v, n = ctypes.c_int(), ctypes.c_size_t(4)
+            if libc.sysctlbyname(name, ctypes.byref(v), ctypes.byref(n), None, 0) != 0:
+                return None
+            out.append(v.value)
+        return out[0], out[1] >= 4
+    except Exception:
+        return None
+
+
+def ram_total():
+    try:
+        import ctypes
+        libc = ctypes.CDLL(None)
+        v, n = ctypes.c_uint64(), ctypes.c_size_t(8)
+        if libc.sysctlbyname(b"hw.memsize", ctypes.byref(v), ctypes.byref(n), None, 0) == 0:
+            return v.value
+    except Exception:
+        pass
+    return None
 
 
 def _safe(name):
@@ -52,11 +89,15 @@ class SSDPromptCache(LRUPromptCache):
     """Drop-in for mlx_lm.models.cache.LRUPromptCache: same RAM LRU, plus an SSD tier
     under it and background prefetch of chats that are waiting for their next turn."""
 
-    def __init__(self, max_size=10, max_bytes=1 << 63, kv_dir=None, prefetch_bytes=None, disk_bytes=None):
+    def __init__(self, max_size=10, max_bytes=1 << 63, kv_dir=None, prefetch_bytes=None, disk_bytes=None,
+                 min_free=None):
         super().__init__(max_size, CONFIG["ram_bytes"] or max_bytes)
         self.root = kv_dir or CONFIG["kv_dir"]
         self.prefetch_bytes = CONFIG["prefetch_bytes"] if prefetch_bytes is None else prefetch_bytes
         self.disk_bytes = CONFIG["disk_bytes"] if disk_bytes is None else disk_bytes  # <= 0: no limit
+        self.min_free = CONFIG["min_free"] if min_free is None else min_free  # % of RAM; <= 0: off
+        self._ram_total = ram_total()
+        self._relieved = float("-inf")
         self.stores = {}      # model key -> SegmentKVStore
         self.tokens = {}      # (model key, session) -> np.int32 tokens covered by the saved cache
         self.waiting = OrderedDict()   # (model key, session) -> None, oldest reply first
@@ -64,7 +105,7 @@ class SSDPromptCache(LRUPromptCache):
         self._io = ThreadPoolExecutor(1, thread_name_prefix="purgekv-prefetch")
         self.stats = {"ram_hits": 0, "ssd_loads": 0, "prefetch_hits": 0, "prefetch_partial": 0,
                       "saves": 0, "bytes_written": 0, "bytes_read": 0, "save_s": 0.0, "load_s": 0.0,
-                      "evicted": 0, "disk_bytes": 0}
+                      "evicted": 0, "disk_bytes": 0, "pressure_trims": 0, "pressure_freed": 0}
 
     # ---- per-model stores, reopened after a restart ---------------------------
     def _store(self, model):
@@ -112,7 +153,21 @@ class SSDPromptCache(LRUPromptCache):
                 continue
             if common > best_n:
                 best, best_n = k, common
+            elif common == best_n > 0 and self._shareable(store, k, common) > self._shareable(store, best, common):
+                best = k  # same match: prefer the chat whose saved files split closest to it
         return best, best_n
+
+    @staticmethod
+    def _shareable(store, key, upto):
+        """Tokens at the start of saved chat `key` held in whole segments ending by `upto`:
+        what a new chat that matches it up to `upto` can share without writing them again."""
+        n = 0
+        for _, meta in store.sessions[key]["segs"]:
+            t = meta["shapes"][0][2]
+            if n + t > upto:
+                break
+            n += t
+        return n
 
     def _in_ram(self, model, tok):
         r = self._trie.search(model, tok.tolist())
@@ -158,8 +213,54 @@ class SSDPromptCache(LRUPromptCache):
             self._save(model, tokens, prompt_cache)
         except Exception:
             log.exception("purgekv: SSD save failed (the RAM cache is unaffected)")
+        self._relieve()
         self._schedule()
         self._dump()
+
+    # ---- memory pressure ------------------------------------------------------
+    # Every chat in the RAM cache is also on the SSD, so dropping it from RAM loses
+    # nothing: the next turn reads it back in about a second. So instead of holding RAM
+    # until --prompt-cache-bytes, give it back when macOS runs short: below --min-free
+    # percent of RAM available, drop the chats used least recently until that much is
+    # free again (all of them at critical pressure), along with any prefetched reads,
+    # and return MLX's freed buffers to the OS.
+    def _tight(self, margin=0):
+        if self.min_free <= 0 or not self._ram_total:
+            return None
+        m = memory()
+        if m is None:
+            return None
+        free, critical = m
+        return (free, critical) if critical or free < self.min_free + margin else None
+
+    def _relieve(self):
+        now = time.monotonic()
+        if now - self._relieved < RELIEVE_EVERY:
+            return
+        tight = self._tight()
+        if tight is None:
+            return
+        self._relieved = now
+        free, critical = tight
+        before = self._n_bytes
+        short = int((self.min_free - free) / 100 * self._ram_total)
+        target = 0 if critical else max(0, before - short)
+        pf = sum(nb for _, nb in self.prefetched.values())
+        for k in list(self.prefetched):
+            self.prefetched.pop(k)[0].cancel()
+        if target < before:
+            LRUPromptCache.trim_to(self, n_bytes=target)
+        try:
+            import mlx.core as mx
+            mx.clear_cache()  # freed arrays go back to MLX's buffer pool, not the OS, until this
+        except Exception:
+            pass
+        freed = before - self._n_bytes
+        self.stats["pressure_trims"] += 1
+        self.stats["pressure_freed"] += freed + pf
+        log.info(f"purgekv: {'critical memory pressure' if critical else f'{free}% of RAM free'}: "
+                 f"dropped {freed / (1 << 30):.2f} GB of cached chats from RAM "
+                 f"(still on SSD) and {pf / (1 << 30):.2f} GB of prefetched reads")
 
     def _dump(self):
         """Counters in <kv-dir>/stats.json, for benchmarks and curiosity."""
@@ -239,11 +340,13 @@ class SSDPromptCache(LRUPromptCache):
         self.tokens[(model, key)] = toks
         segs = store.sessions[src]["segs"] if src is not None else []
         last = segs[-1][1]["shapes"][0][2] if segs else src_n
-        if src is not None and trimmable and n >= src_n and m >= src_n - last:
+        if (src is not None and trimmable and n >= src_n and m >= src_n - last
+                and self._continues(self.tokens[(model, src)], toks, m)):
             # The new chat is at least as long and repeats all of src but (at most) its last
             # saved segment, as rewritten by the template: src is superseded. Its shared files
-            # live on in `key`. A chat that branches off earlier (an edited message) keeps src.
-            # Untrimmable chats keep it: only an exact-length checkpoint can be reused.
+            # live on in `key`. A chat that branches off earlier (an edited message, or a new
+            # session with the same system prompt) keeps src. Untrimmable chats keep it: only
+            # an exact-length checkpoint can be reused.
             self._forget(model, src)
         store.save_index()
         self.waiting[(model, key)] = None
@@ -253,6 +356,23 @@ class SSDPromptCache(LRUPromptCache):
         self.stats["bytes_written"] += written
         self._evict(keep=(model, key))
         self.stats["save_s"] += time.perf_counter() - t
+
+    @staticmethod
+    def _continues(src, new, m):
+        """Does `new` carry on chat `src` (which it matches up to token m), rather than branch
+        off it? A template that rewrites src's last reply (Qwen3 drops the empty
+        <think></think>) still repeats the end of that reply later on. A new session that
+        only shares src's system prompt, or a regenerated reply, does not. The last few
+        tokens are skipped: re-tokenizing a reply can change its final tokens."""
+        rest = len(src) - m
+        if rest <= TAIL + 4:
+            return True  # src ends within a few tokens of where they part
+        tail = np.asarray(src[len(src) - TAIL - 4:len(src) - 4])
+        after = np.asarray(new[m:])
+        if len(after) < TAIL:
+            return False
+        win = np.lib.stride_tricks.sliding_window_view(after, TAIL)
+        return bool((win == tail).all(axis=1).any())
 
     def _disk_used(self):
         """Bytes on disk for every saved chat, counting files that chats share once."""
@@ -377,6 +497,8 @@ class SSDPromptCache(LRUPromptCache):
         Runs on the generation thread; the I/O thread only reads files."""
         if self.prefetch_bytes <= 0:
             return
+        if self._tight(margin=5) is not None:
+            return  # reading ahead would take RAM that macOS is short of
         try:
             for k in [k for k in self.prefetched if k not in self.waiting or self._in_ram(k[0], self.tokens[k])]:
                 self.prefetched.pop(k)[0].cancel()  # consumed elsewhere or back in RAM
@@ -401,11 +523,13 @@ def main(argv=None):
     ap.add_argument("--kv-dir", default=CONFIG["kv_dir"])
     ap.add_argument("--prefetch-gb", type=float, default=2.0)
     ap.add_argument("--disk-gb", type=float, default=20.0)
+    ap.add_argument("--min-free", type=float, default=15.0)
     ap.add_argument("--prompt-cache-bytes", default=None)
     ours, rest = ap.parse_known_args(argv)
     if "-h" in rest or "--help" in rest:
         print(__doc__)
     CONFIG["kv_dir"] = os.path.expanduser(ours.kv_dir)
+    CONFIG["min_free"] = ours.min_free
     CONFIG["prefetch_bytes"] = int(ours.prefetch_gb * (1 << 30))
     CONFIG["disk_bytes"] = int(ours.disk_gb * (1 << 30))
     if ours.prompt_cache_bytes is not None:

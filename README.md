@@ -27,6 +27,12 @@ differ slightly from full precision). Saved chats live in `~/.cache/purgekv/serv
 (`--kv-dir` to change it), up to 20 GB: past that, the chats used least recently are
 deleted first (`--disk-gb` to change it, `0` for no limit).
 
+It also gives RAM back. Every chat in the RAM cache is on the SSD too, so when less than
+15% of the Mac's RAM is available, the server drops cached chats from RAM, least recently
+used first, until it is (all of them at critical memory pressure), and hands MLX's freed
+buffers back to macOS. Nothing is lost: a dropped chat is read back in about a second,
+and the Mac doesn't swap. `--min-free` sets the percentage; `0` turns it off.
+
 ## Results
 
 Four agents sharing one server on a 16 GB M4 (8K-token contexts, RAM for about one):
@@ -189,6 +195,9 @@ kept, even if it alone is larger than `--disk-gb`. Models whose cache cannot be
 rewound keep each prompt checkpoint on disk (4 Qwen3.5 agents with 8K-token chats: 1.6 GB).
 With chat templates that rewrite earlier replies (Qwen3 drops the empty `<think></think>`),
 each save also rewrites the previous turn, so SSD writes are about 2× the minimum.
+The `--min-free` RAM release has been tested with a forced threshold and in unit tests,
+not yet under real memory pressure; it checks memory at most every 2 seconds, after
+each saved reply.
 
 ## License
 

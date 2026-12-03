@@ -14,6 +14,13 @@ M = "test-model"
 GB = 1 << 30
 
 
+@pytest.fixture(autouse=True)
+def plenty_of_ram(monkeypatch):
+    """Tests must not depend on how much RAM this Mac has free right now."""
+    import purgekv.server as srv
+    monkeypatch.setattr(srv, "memory", lambda: (100, False))
+
+
 def chat(n, seed, quant=False):
     cache = grow([KVCache() for _ in range(LAYERS)], n, seed, mx.bfloat16)
     if quant:
@@ -202,6 +209,39 @@ def test_a_shorter_chat_does_not_delete_a_longer_one(tmp_path):
     pc.insert_cache(M, toks(500), a)
     pc.insert_cache(M, toks(480) + [1, 2, 3], chat(483, 21))  # regenerated last reply, shorter
     assert 500 in {s["saved"] for s in pc.stores[M].sessions.values()}
+
+
+def session(system, n, seed):
+    """A new chat: the shared system prompt's KV, then n tokens of its own."""
+    c = [KVCache() for _ in range(LAYERS)]
+    for s, x in zip(system, c):
+        x.update_and_fetch(s.keys[..., :s.offset, :], s.values[..., :s.offset, :])
+    return grow(c, n, seed, mx.bfloat16)
+
+
+def test_new_sessions_with_the_same_system_prompt_keep_each_other(tmp_path):
+    """Before 0.4.3 a new chat that shared only the system prompt with a saved one, and was
+    longer, deleted it from the SSD: coming back to the old chat meant recomputing it."""
+    pc = SSDPromptCache(max_size=1, kv_dir=str(tmp_path), prefetch_bytes=0)
+    system = chat(200, 80)
+    chats = [(toks(200) + toks(100 + 50 * i, 10_000 * (i + 1)), session(system, 100 + 50 * i, 81 + i))
+             for i in range(3)]  # each longer than the last
+    for t, c in chats:
+        pc.insert_cache(M, t, c)
+    assert len(pc.stores[M].sessions) == 3
+    for t, c in chats:
+        cache, rest = pc.fetch_nearest_cache(M, t + [1])
+        assert rest == [1] and same(c, cache)
+    per_token = 2 * LAYERS * HEADS * DIM * 2
+    # the system prompt is on disk at most twice: in chat 0's file, and split off for the rest
+    assert pc._disk_used() < (2 * 200 + 100 + 150 + 200 + 3 * 5) * per_token
+
+
+def test_a_regenerated_reply_keeps_the_original(tmp_path):
+    pc = SSDPromptCache(kv_dir=str(tmp_path), prefetch_bytes=0)
+    pc.insert_cache(M, toks(500), chat(500, 85))
+    pc.insert_cache(M, toks(450) + toks(60, 70_000), chat(510, 86))  # same prompt, new reply
+    assert sorted(s["saved"] for s in pc.stores[M].sessions.values()) == [500, 510]
 
 
 # ---- every other cache layout: sliding window, hybrid recurrent, unknown types ----------
@@ -393,3 +433,49 @@ def test_a_partial_match_reads_only_the_segments_it_needs(tmp_path):
     k, v = live(cache)[0]
     k2, v2 = live(a)[0]
     assert mx.array_equal(k, k2[..., :250, :]).item() and mx.array_equal(v, v2[..., :250, :]).item()
+
+
+# ---- giving RAM back under memory pressure ---------------------------------------------
+def pressured(tmp_path, monkeypatch, free, critical=False, **kw):
+    import purgekv.server as srv
+    pc = SSDPromptCache(kv_dir=str(tmp_path), prefetch_bytes=0, **kw)
+    chats = [(toks(301, 10_000 * i), chat(300, 90 + i)) for i in range(4)]
+    for t, c in chats:
+        pc.insert_cache(M, t, c)  # plenty of RAM: all four stay in RAM
+    pc._ram_total = 20 * pc.nbytes // 4  # one chat is 5% of "RAM"
+    pc._relieved = float("-inf")
+    monkeypatch.setattr(srv, "memory", lambda: (free, critical))
+    before = pc.nbytes
+    pc.insert_cache(M, chats[-1][0], chats[-1][1])  # any insert checks memory
+    return pc, chats, before
+
+
+def test_low_memory_drops_the_oldest_chats_from_ram_but_not_from_ssd(tmp_path, monkeypatch):
+    pc, chats, before = pressured(tmp_path, monkeypatch, free=6)  # 9% short of 15%: ~2 chats
+    assert pc.stats["pressure_trims"] == 1 and len(pc) == 2 and pc.nbytes <= before - 0.09 * pc._ram_total
+    for t, c in chats:  # every chat still comes back, from RAM or SSD
+        cache, rest = pc.fetch_nearest_cache(M, t + [1])
+        assert rest[-1] == 1 and same(c, cache)
+    assert pc.stats["ssd_loads"] == 2  # the two oldest
+
+
+def test_critical_pressure_drops_every_chat_from_ram(tmp_path, monkeypatch):
+    pc, chats, _ = pressured(tmp_path, monkeypatch, free=40, critical=True)
+    assert len(pc) == 0 and pc.nbytes == 0
+    cache, rest = pc.fetch_nearest_cache(M, chats[0][0] + [1])
+    assert same(chats[0][1], cache) and pc.stats["ssd_loads"] == 1
+
+
+@pytest.mark.parametrize("free,min_free", [(30, 15), (5, 0)])  # enough free; turned off
+def test_no_pressure_keeps_ram_as_is(tmp_path, monkeypatch, free, min_free):
+    pc, _, before = pressured(tmp_path, monkeypatch, free=free, min_free=min_free)
+    assert len(pc) == 4 and pc.nbytes == before and pc.stats["pressure_trims"] == 0
+
+
+def test_low_memory_stops_prefetch(tmp_path, monkeypatch):
+    import purgekv.server as srv
+    pc = SSDPromptCache(max_size=1, kv_dir=str(tmp_path), prefetch_bytes=GB)
+    monkeypatch.setattr(srv, "memory", lambda: (18, False))  # above 15%, but inside the 5% margin
+    pc.insert_cache(M, toks(301), chat(300, 95))
+    pc.insert_cache(M, toks(201, 10_000), chat(200, 96))  # pushes the first chat out of RAM
+    assert not pc.prefetched and pc.stats["pressure_trims"] == 0
