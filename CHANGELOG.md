@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.3 — 2026-12-02
 
 ### Added
 - **purgekv-server gives RAM back when macOS runs short.** Below `--min-free` percent of
