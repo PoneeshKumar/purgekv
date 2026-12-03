@@ -58,6 +58,58 @@ Run it yourself: `python examples/trading_agents.py` (paper trading only).
 
 Details: [docs/RESEARCH.md](https://github.com/PoneeshKumar/purgekv/blob/main/docs/RESEARCH.md#k-a-server-for-agents-ssd-tier-prefetch-8-bit-kv-purgekvserverpy-researchbench_serverpy).
 
+## kvbench: test any local server's cache
+
+Does your server actually reuse its KV cache on agent workloads, and does reuse change
+the answer? `kvbench` replays the same requests against any OpenAI-compatible server and
+measures it. It doesn't depend on any one server: purgekv is just one of the engines it
+can test.
+
+```bash
+git clone https://github.com/PoneeshKumar/purgekv && cd purgekv && pip install -e .
+python -m kvbench --model mlx-community/Llama-3.2-1B-Instruct-4bit --ram-gb 0.3
+
+# another server: give its launch command, with placeholders
+python -m kvbench --model M --engines mlx-lm,my-server \
+    --engine 'my-server=my-server serve {model} --port {port} --cache-dir {cache_dir}'
+```
+
+- **Workloads:**
+  - `agents`: agents with their own long contexts take turns, and the server restarts.
+  - `sessions`: new sessions share one long system prompt, as coding agents send.
+  - `volatile`: the same, but the system prompt's first line changes on every request,
+    as some agent harnesses do.
+- **Same requests for every engine:** each conversation is built from the reference
+  engine's replies.
+- **Measured:**
+  - time to first token, and the speedup over computing the same prompt from scratch;
+  - cached tokens, for engines that report them;
+  - whether each greedy reply matches the reply computed with no cache;
+  - the server's peak memory (GPU included), the bytes it read from and wrote to the
+    SSD, and the size of its cache directory.
+
+Llama 3.2 1B on a 16 GB M4, 4K-token contexts, 0.3 GB of RAM for cached prompts, one
+server at a time: stock mlx_lm.server 0.32, purgekv-server, oMLX (2b70b33) with its SSD
+cache, vllm-mlx 0.4.1 with `--continuous-batching` and its SSD cache
+([full report](https://github.com/PoneeshKumar/purgekv/blob/main/results/kvbench/kvbench-Llama-3.2-1B-Instruct-4bit-20261202-224825.md)):
+
+| Time to first token | mlx-lm | purgekv | oMLX | vllm-mlx |
+|---|---|---|---|---|
+| `agents`, typical turn | 3.79 s | 0.39 s | 0.49 s | **0.34 s** |
+| `agents`, first turn after a restart | 5.16 s | **0.98 s** | 2.34 s | 4.45 s |
+| `sessions`, first new session after a restart | 7.33 s | **0.21 s** | 1.29 s | 7.87 s |
+| `volatile`, typical request | **8.15 s** | 8.96 s | 8.45 s | 11.21 s |
+
+- purgekv is fastest after a restart; vllm-mlx is fastest while the chats are still in
+  memory, but recomputes them after a restart.
+- Greedy replies matched the no-cache reference on mlx-lm and purgekv in every request
+  (28/28). oMLX matched 4/34 and vllm-mlx 4/34, but they also differ on `volatile`,
+  where nothing is reused, so most of the difference comes from how they run the model,
+  not from their caches.
+- `volatile` shows a gap in purgekv: when the start of every prompt changes, there is
+  nothing to reuse, and purgekv still saves every request to the SSD (1.3 GB written,
+  never read back).
+
 ## Library: layer-streamed resume
 
 For your own MLX code, purgekv also streams a saved KV cache

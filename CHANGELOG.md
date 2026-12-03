@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **kvbench** (`python -m kvbench`): replays agent workloads (`agents`, `sessions`,
+  `volatile`) against any OpenAI-compatible server and reports time to first token,
+  speedup over no cache, cached tokens, whether each greedy reply matches a no-cache
+  reference, peak memory, SSD bytes read and written, and cache size on disk. Every
+  engine gets identical requests. Presets for stock mlx-lm, purgekv, oMLX and vllm-mlx;
+  any other server with `--engine`. A watchdog stops the server when free RAM falls below
+  `--stop-below-free` percent (default 20). First run (Llama 3.2 1B, 16 GB M4), time to
+  first token:
+  - `agents`, first turn after a restart: mlx-lm 5.16 s, purgekv 0.98 s, oMLX 2.34 s,
+    vllm-mlx 4.45 s.
+  - `sessions`, first new session after a restart: 7.33 s, 0.21 s, 1.29 s, 7.87 s.
+  - Replies match the no-cache reference on mlx-lm and purgekv in every request.
+  - `volatile`: purgekv is ~10% slower than stock and writes 1.3 GB it never reads,
+    a gap to fix.
+
 ## 0.4.3 — 2026-12-02
 
 ### Added
