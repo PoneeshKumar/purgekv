@@ -15,8 +15,20 @@
     vllm-mlx 4.45 s.
   - `sessions`, first new session after a restart: 7.33 s, 0.21 s, 1.29 s, 7.87 s.
   - Replies match the no-cache reference on mlx-lm and purgekv in every request.
-  - `volatile`: purgekv is ~10% slower than stock and writes 1.3 GB it never reads,
-    a gap to fix.
+  - `volatile`: purgekv was ~10% slower than stock and wrote 1.3 GB it never read
+    (fixed below).
+
+### Fixed
+- **purgekv-server saved prompts nobody would reuse.** Some clients put a timestamp or
+  request id at the top of the system prompt, so each request shares only the chat
+  template's header with every saved chat. purgekv saved each one anyway and read saved
+  ones back ahead of time. A prompt that reuses nothing but repeats a recent or saved
+  prompt further on now switches that model to RAM-only saving and stops its prefetch,
+  until a prompt reuses a cached start again (a client with a fixed id per session
+  continues its chats; its first turn may stay RAM only). kvbench `volatile`, Llama 3.2 1B:
+  writes 1.29 GB → 0.22 GB, time to first token 8.96 s → 8.38 s (stock 8.16 s), peak
+  memory 3.31 → 2.84 GB. `agents` and `sessions` unchanged. `stats.json` counts
+  `volatile_skips`.
 
 ## 0.4.3 — 2026-12-02
 

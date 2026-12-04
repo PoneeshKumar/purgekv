@@ -1,0 +1,631 @@
+{
+ "args": {
+  "model": "mlx-community/Llama-3.2-1B-Instruct-4bit",
+  "engines": "mlx-lm,purgekv",
+  "engine": [],
+  "reference": "mlx-lm-nocache",
+  "scenarios": "agents,sessions,volatile",
+  "ctx": 4096,
+  "agents": 4,
+  "rounds": 3,
+  "sessions": 3,
+  "think_s": 1.0,
+  "ram_gb": 0.3,
+  "max_tokens": 32,
+  "port": 8790,
+  "stop_below_free": 20.0,
+  "start_timeout": 240.0,
+  "request_timeout": 1800,
+  "out": ".engines/volfix",
+  "report": null
+ },
+ "machine": "Apple M4, 16 GB, macOS 26.6.2",
+ "results": {
+  "agents": {
+   "mlx-lm": {
+    "rows": [
+     {
+      "ttft": 3.051,
+      "text": "Here's a Python code snippet that should help you with the tasks you mentioned:\n\n```python\nimport os\nimport warnings\nimport re\nimport sys\nimport",
+      "prompt_tokens": 3359,
+      "cached_tokens": 0,
+      "key": "r0/agent0",
+      "matches": true,
+      "cold_ttft": 3.278
+     },
+     {
+      "ttft": 3.141,
+      "text": "The provided code is a mix of Python modules, each with its own implementation. Here's a brief overview of what each module does:\n\n1. `chunk.py",
+      "prompt_tokens": 3450,
+      "cached_tokens": 47,
+      "key": "r0/agent1",
+      "matches": true,
+      "cold_ttft": 3.118
+     },
+     {
+      "ttft": 3.161,
+      "text": "The provided code is the gettext.py module from the GNU gettext library. It provides functions for internationalization and localization support.\n\nHere are the key points:\n\n1.",
+      "prompt_tokens": 3392,
+      "cached_tokens": 47,
+      "key": "r0/agent2",
+      "matches": true,
+      "cold_ttft": 3.069
+     },
+     {
+      "ttft": 3.831,
+      "text": "The provided code snippet appears to be a Python module that defines various opcode names and their corresponding instructions. \n\nHere's a breakdown of the code:\n\n1. **",
+      "prompt_tokens": 4012,
+      "cached_tokens": 47,
+      "key": "r0/agent3",
+      "matches": true,
+      "cold_ttft": 3.694
+     },
+     {
+      "ttft": 3.415,
+      "text": "It seems like the test suite has passed all the tests.",
+      "prompt_tokens": 3601,
+      "cached_tokens": 47,
+      "key": "r1/agent0",
+      "matches": true,
+      "cold_ttft": 3.265
+     },
+     {
+      "ttft": 3.482,
+      "text": "The test suite has passed all 16 tests.",
+      "prompt_tokens": 3692,
+      "cached_tokens": 47,
+      "key": "r1/agent1",
+      "matches": true,
+      "cold_ttft": 3.371
+     },
+     {
+      "ttft": 3.489,
+      "text": "The tests passed, but the code still needs to be compiled and installed.",
+      "prompt_tokens": 3634,
+      "cached_tokens": 47,
+      "key": "r1/agent2",
+      "matches": true,
+      "cold_ttft": 3.317
+     },
+     {
+      "ttft": 4.195,
+      "text": "The tests passed, but the code still needs to be compiled and run to generate the opcode names.",
+      "prompt_tokens": 4254,
+      "cached_tokens": 47,
+      "key": "r1/agent3",
+      "matches": true,
+      "cold_ttft": 3.951
+     },
+     {
+      "ttft": 3.835,
+      "text": "It seems like the test suite has passed all the tests.",
+      "prompt_tokens": 3823,
+      "cached_tokens": 47,
+      "key": "r2/agent0",
+      "matches": true,
+      "cold_ttft": 3.505
+     },
+     {
+      "ttft": 3.993,
+      "text": "The test suite has passed all 17 tests.",
+      "prompt_tokens": 3912,
+      "cached_tokens": 47,
+      "key": "r2/agent1",
+      "matches": true,
+      "cold_ttft": 3.607
+     },
+     {
+      "ttft": 4.015,
+      "text": "The tests passed, but the code still needs to be compiled and installed.",
+      "prompt_tokens": 3859,
+      "cached_tokens": 47,
+      "key": "r2/agent2",
+      "matches": true,
+      "cold_ttft": 3.563
+     },
+     {
+      "ttft": 4.87,
+      "text": "The tests passed, but the code still needs to be compiled and run to generate the opcode names.",
+      "prompt_tokens": 4484,
+      "cached_tokens": 47,
+      "key": "r2/agent3",
+      "matches": true,
+      "cold_ttft": 4.216
+     },
+     {
+      "ttft": 4.379,
+      "text": "It seems like the test suite has passed all the tests.",
+      "prompt_tokens": 4045,
+      "cached_tokens": 0,
+      "key": "r3/agent0/after-restart",
+      "matches": true,
+      "cold_ttft": 4.247
+     },
+     {
+      "ttft": 4.525,
+      "text": "The test suite has passed all 18 tests.",
+      "prompt_tokens": 4132,
+      "cached_tokens": 47,
+      "key": "r3/agent1/after-restart",
+      "matches": true,
+      "cold_ttft": 3.873
+     },
+     {
+      "ttft": 4.572,
+      "text": "The tests passed, but the code still needs to be compiled and installed.",
+      "prompt_tokens": 4084,
+      "cached_tokens": 47,
+      "key": "r3/agent2/after-restart",
+      "matches": true,
+      "cold_ttft": 3.843
+     },
+     {
+      "ttft": 5.368,
+      "text": "The tests passed, and the code has been successfully compiled and run to generate the opcode names.",
+      "prompt_tokens": 4714,
+      "cached_tokens": 47,
+      "key": "r3/agent3/after-restart",
+      "matches": true,
+      "cold_ttft": 4.529
+     }
+    ],
+    "summary": {
+     "ttft_median": 3.831,
+     "after_restart_ttft_median": 4.549,
+     "first_after_restart_ttft": 4.379,
+     "speedup_vs_cold_median": 0.946,
+     "reused_fraction_median": 0.012,
+     "matches_reference": "16/16",
+     "peak_memory_gb": 2.22,
+     "disk_read_gb": 0.0,
+     "disk_written_gb": 0.0
+    },
+    "cache_dir_gb": 0.0
+   },
+   "purgekv": {
+    "rows": [
+     {
+      "ttft": 3.647,
+      "text": "Here's a Python code snippet that should help you with the tasks you mentioned:\n\n```python\nimport os\nimport warnings\nimport re\nimport sys\nimport",
+      "prompt_tokens": 3359,
+      "cached_tokens": 0,
+      "key": "r0/agent0",
+      "matches": true,
+      "cold_ttft": 3.278
+     },
+     {
+      "ttft": 3.752,
+      "text": "The provided code is a mix of Python modules, each with its own implementation. Here's a brief overview of what each module does:\n\n1. `chunk.py",
+      "prompt_tokens": 3450,
+      "cached_tokens": 47,
+      "key": "r0/agent1",
+      "matches": true,
+      "cold_ttft": 3.118
+     },
+     {
+      "ttft": 3.727,
+      "text": "The provided code is the gettext.py module from the GNU gettext library. It provides functions for internationalization and localization support.\n\nHere are the key points:\n\n1.",
+      "prompt_tokens": 3392,
+      "cached_tokens": 47,
+      "key": "r0/agent2",
+      "matches": true,
+      "cold_ttft": 3.069
+     },
+     {
+      "ttft": 4.634,
+      "text": "The provided code snippet appears to be a Python module that defines various opcode names and their corresponding instructions. \n\nHere's a breakdown of the code:\n\n1. **",
+      "prompt_tokens": 4012,
+      "cached_tokens": 47,
+      "key": "r0/agent3",
+      "matches": true,
+      "cold_ttft": 3.694
+     },
+     {
+      "ttft": 0.39,
+      "text": "It seems like the test suite has passed all the tests.",
+      "prompt_tokens": 3601,
+      "cached_tokens": 3391,
+      "key": "r1/agent0",
+      "matches": true,
+      "cold_ttft": 3.265
+     },
+     {
+      "ttft": 0.388,
+      "text": "The test suite has passed all 16 tests.",
+      "prompt_tokens": 3692,
+      "cached_tokens": 3482,
+      "key": "r1/agent1",
+      "matches": true,
+      "cold_ttft": 3.371
+     },
+     {
+      "ttft": 0.378,
+      "text": "The tests passed, but the code still needs to be compiled and installed.",
+      "prompt_tokens": 3634,
+      "cached_tokens": 3424,
+      "key": "r1/agent2",
+      "matches": true,
+      "cold_ttft": 3.317
+     },
+     {
+      "ttft": 0.389,
+      "text": "The tests passed, but the code still needs to be compiled and run to generate the opcode names.",
+      "prompt_tokens": 4254,
+      "cached_tokens": 4044,
+      "key": "r1/agent3",
+      "matches": true,
+      "cold_ttft": 3.951
+     },
+     {
+      "ttft": 0.405,
+      "text": "It seems like the test suite has passed all the tests.",
+      "prompt_tokens": 3823,
+      "cached_tokens": 3614,
+      "key": "r2/agent0",
+      "matches": true,
+      "cold_ttft": 3.505
+     },
+     {
+      "ttft": 0.392,
+      "text": "The test suite has passed all 17 tests.",
+      "prompt_tokens": 3912,
+      "cached_tokens": 3703,
+      "key": "r2/agent1",
+      "matches": true,
+      "cold_ttft": 3.607
+     },
+     {
+      "ttft": 0.395,
+      "text": "The tests passed, but the code still needs to be compiled and installed.",
+      "prompt_tokens": 3859,
+      "cached_tokens": 3650,
+      "key": "r2/agent2",
+      "matches": true,
+      "cold_ttft": 3.563
+     },
+     {
+      "ttft": 0.403,
+      "text": "The tests passed, but the code still needs to be compiled and run to generate the opcode names.",
+      "prompt_tokens": 4484,
+      "cached_tokens": 4275,
+      "key": "r2/agent3",
+      "matches": true,
+      "cold_ttft": 4.216
+     },
+     {
+      "ttft": 1.031,
+      "text": "It seems like the test suite has passed all the tests.",
+      "prompt_tokens": 4045,
+      "cached_tokens": 3836,
+      "key": "r3/agent0/after-restart",
+      "matches": true,
+      "cold_ttft": 4.247
+     },
+     {
+      "ttft": 0.389,
+      "text": "The test suite has passed all 18 tests.",
+      "prompt_tokens": 4132,
+      "cached_tokens": 3923,
+      "key": "r3/agent1/after-restart",
+      "matches": true,
+      "cold_ttft": 3.873
+     },
+     {
+      "ttft": 0.418,
+      "text": "The tests passed, but the code still needs to be compiled and installed.",
+      "prompt_tokens": 4084,
+      "cached_tokens": 3875,
+      "key": "r3/agent2/after-restart",
+      "matches": true,
+      "cold_ttft": 3.843
+     },
+     {
+      "ttft": 0.484,
+      "text": "The tests passed, and the code has been successfully compiled and run to generate the opcode names.",
+      "prompt_tokens": 4714,
+      "cached_tokens": 4505,
+      "key": "r3/agent3/after-restart",
+      "matches": true,
+      "cold_ttft": 4.529
+     }
+    ],
+    "summary": {
+     "ttft_median": 0.395,
+     "after_restart_ttft_median": 0.451,
+     "first_after_restart_ttft": 1.031,
+     "speedup_vs_cold_median": 8.732,
+     "reused_fraction_median": 0.946,
+     "matches_reference": "16/16",
+     "peak_memory_gb": 2.98,
+     "disk_read_gb": 2.646,
+     "disk_written_gb": 0.555
+    },
+    "cache_dir_gb": 0.554
+   }
+  },
+  "sessions": {
+   "mlx-lm": {
+    "rows": [
+     {
+      "ttft": 7.836,
+      "text": "To add a --verbose flag to the CLI, you can modify the `__main__.py` file to include the following code:\n\n```python\nimport argparse",
+      "prompt_tokens": 6529,
+      "cached_tokens": 0,
+      "key": "session0",
+      "matches": true,
+      "cold_ttft": 8.11
+     },
+     {
+      "ttft": 0.185,
+      "text": "The `test_parse_dates` test fails on Windows because it relies on the `datetime` module, which is not available on Windows.\n\nThe `datetime` module",
+      "prompt_tokens": 6529,
+      "cached_tokens": 6515,
+      "key": "session1",
+      "matches": true,
+      "cold_ttft": 7.585
+     },
+     {
+      "ttft": 0.144,
+      "text": "Here is the code with the Config class renamed to Settings:\n\n```python\n# Tools\n{\"type\": \"function\", \"name\": \"read_file\", \"",
+      "prompt_tokens": 6527,
+      "cached_tokens": 6515,
+      "key": "session2",
+      "matches": true,
+      "cold_ttft": 7.469
+     },
+     {
+      "ttft": 6.965,
+      "text": "```\n\"\"\"\nload_index() - Loads the index of the loaded data.\n\nThis function is used to load the index of the loaded data. The index is used",
+      "prompt_tokens": 6528,
+      "cached_tokens": 0,
+      "key": "session3/after-restart",
+      "matches": true,
+      "cold_ttft": 7.591
+     },
+     {
+      "ttft": 0.157,
+      "text": "To make the HTTP client retry on a 503 Service Unavailable (also known as a 503), you can use a combination of the following strategies:\n\n1",
+      "prompt_tokens": 6529,
+      "cached_tokens": 6515,
+      "key": "session4/after-restart",
+      "matches": true,
+      "cold_ttft": 7.499
+     },
+     {
+      "ttft": 0.127,
+      "text": "Here's the updated `utils.py`:\n\n```python\n# utils.py\n\"\"\"\nUtility functions for the project.\n\n\"\"\"\n# Remove unused imports\nfrom collections import",
+      "prompt_tokens": 6528,
+      "cached_tokens": 6515,
+      "key": "session5/after-restart",
+      "matches": true,
+      "cold_ttft": 7.66
+     }
+    ],
+    "summary": {
+     "ttft_median": 0.164,
+     "after_restart_ttft_median": 0.157,
+     "first_after_restart_ttft": 6.965,
+     "speedup_vs_cold_median": 44.382,
+     "reused_fraction_median": 0.998,
+     "matches_reference": "6/6",
+     "peak_memory_gb": 2.1,
+     "disk_read_gb": 0.092,
+     "disk_written_gb": 0.0
+    },
+    "cache_dir_gb": 0.0
+   },
+   "purgekv": {
+    "rows": [
+     {
+      "ttft": 7.083,
+      "text": "To add a --verbose flag to the CLI, you can modify the `__main__.py` file to include the following code:\n\n```python\nimport argparse",
+      "prompt_tokens": 6529,
+      "cached_tokens": 0,
+      "key": "session0",
+      "matches": true,
+      "cold_ttft": 8.11
+     },
+     {
+      "ttft": 0.15,
+      "text": "The `test_parse_dates` test fails on Windows because it relies on the `datetime` module, which is not available on Windows.\n\nThe `datetime` module",
+      "prompt_tokens": 6529,
+      "cached_tokens": 6515,
+      "key": "session1",
+      "matches": true,
+      "cold_ttft": 7.585
+     },
+     {
+      "ttft": 0.135,
+      "text": "Here is the code with the Config class renamed to Settings:\n\n```python\n# Tools\n{\"type\": \"function\", \"name\": \"read_file\", \"",
+      "prompt_tokens": 6527,
+      "cached_tokens": 6515,
+      "key": "session2",
+      "matches": true,
+      "cold_ttft": 7.469
+     },
+     {
+      "ttft": 0.213,
+      "text": "```\n\"\"\"\nload_index() - Loads the index of the loaded data.\n\nThis function is used to load the index of the loaded data. The index is used",
+      "prompt_tokens": 6528,
+      "cached_tokens": 6515,
+      "key": "session3/after-restart",
+      "matches": true,
+      "cold_ttft": 7.591
+     },
+     {
+      "ttft": 0.157,
+      "text": "To make the HTTP client retry on a 503 Service Unavailable (also known as a 503), you can use a combination of the following strategies:\n\n1",
+      "prompt_tokens": 6529,
+      "cached_tokens": 6515,
+      "key": "session4/after-restart",
+      "matches": true,
+      "cold_ttft": 7.499
+     },
+     {
+      "ttft": 0.15,
+      "text": "Here's the updated `utils.py`:\n\n```python\n# utils.py\n\"\"\"\nUtility functions for the project.\n\n\"\"\"\n# Remove unused imports\nfrom collections import",
+      "prompt_tokens": 6528,
+      "cached_tokens": 6515,
+      "key": "session5/after-restart",
+      "matches": true,
+      "cold_ttft": 7.66
+     }
+    ],
+    "summary": {
+     "ttft_median": 0.143,
+     "after_restart_ttft_median": 0.157,
+     "first_after_restart_ttft": 0.213,
+     "speedup_vs_cold_median": 49.165,
+     "reused_fraction_median": 0.998,
+     "matches_reference": "6/6",
+     "peak_memory_gb": 2.48,
+     "disk_read_gb": 1.074,
+     "disk_written_gb": 0.223
+    },
+    "cache_dir_gb": 0.223
+   }
+  },
+  "volatile": {
+   "mlx-lm": {
+    "rows": [
+     {
+      "ttft": 8.142,
+      "text": "To add a --verbose flag to the CLI, you can modify the `read_file` function to include a flag parsing section. Here's an example of how",
+      "prompt_tokens": 6563,
+      "cached_tokens": 0,
+      "key": "session0",
+      "matches": true,
+      "cold_ttft": 8.209
+     },
+     {
+      "ttft": 8.159,
+      "text": "The `test_parse_dates` test fails on Windows because it relies on the `datetime` module, which is not available on Windows.\n\nThe `datetime` module",
+      "prompt_tokens": 6563,
+      "cached_tokens": 43,
+      "key": "session1",
+      "matches": true,
+      "cold_ttft": 7.914
+     },
+     {
+      "ttft": 8.168,
+      "text": "Here is the code with the Config class renamed to Settings:\n\n```python\n# file: settings.py\n\"\"\"\nSettings module.\n\nThis module contains the settings for the",
+      "prompt_tokens": 6561,
+      "cached_tokens": 43,
+      "key": "session2",
+      "matches": true,
+      "cold_ttft": 7.924
+     },
+     {
+      "ttft": 8.378,
+      "text": "```\n\"\"\"\nload_index() - Loads the index of the loaded data.\n\nThe load_index() function is used to load the index of the loaded data. This",
+      "prompt_tokens": 6562,
+      "cached_tokens": 0,
+      "key": "session3/after-restart",
+      "matches": true,
+      "cold_ttft": 8.055
+     },
+     {
+      "ttft": 8.257,
+      "text": "To make the HTTP client retry on a 503 Service Unavailable (also known as a 503), you can use the `requests` library's built-in",
+      "prompt_tokens": 6563,
+      "cached_tokens": 43,
+      "key": "session4/after-restart",
+      "matches": true,
+      "cold_ttft": 7.943
+     },
+     {
+      "ttft": 8.336,
+      "text": "Here's the updated `utils.py`:\n\n```python\n# utils.py\n\"\"\"\nUtility functions for the project.\n\n\"\"\"\n# Remove unused imports\nfrom types import",
+      "prompt_tokens": 6562,
+      "cached_tokens": 43,
+      "key": "session5/after-restart",
+      "matches": true,
+      "cold_ttft": 8.055
+     }
+    ],
+    "summary": {
+     "ttft_median": 8.163,
+     "after_restart_ttft_median": 8.336,
+     "first_after_restart_ttft": 8.378,
+     "speedup_vs_cold_median": 0.968,
+     "reused_fraction_median": 0.007,
+     "matches_reference": "6/6",
+     "peak_memory_gb": 2.41,
+     "disk_read_gb": 0.317,
+     "disk_written_gb": 0.0
+    },
+    "cache_dir_gb": 0.0
+   },
+   "purgekv": {
+    "rows": [
+     {
+      "ttft": 8.479,
+      "text": "To add a --verbose flag to the CLI, you can modify the `read_file` function to include a flag parsing section. Here's an example of how",
+      "prompt_tokens": 6563,
+      "cached_tokens": 0,
+      "key": "session0",
+      "matches": true,
+      "cold_ttft": 8.209
+     },
+     {
+      "ttft": 8.375,
+      "text": "The `test_parse_dates` test fails on Windows because it relies on the `datetime` module, which is not available on Windows.\n\nThe `datetime` module",
+      "prompt_tokens": 6563,
+      "cached_tokens": 43,
+      "key": "session1",
+      "matches": true,
+      "cold_ttft": 7.914
+     },
+     {
+      "ttft": 8.392,
+      "text": "Here is the code with the Config class renamed to Settings:\n\n```python\n# file: settings.py\n\"\"\"\nSettings module.\n\nThis module contains the settings for the",
+      "prompt_tokens": 6561,
+      "cached_tokens": 43,
+      "key": "session2",
+      "matches": true,
+      "cold_ttft": 7.924
+     },
+     {
+      "ttft": 8.62,
+      "text": "```\n\"\"\"\nload_index() - Loads the index of the loaded data.\n\nThe load_index() function is used to load the index of the loaded data. This",
+      "prompt_tokens": 6562,
+      "cached_tokens": 0,
+      "key": "session3/after-restart",
+      "matches": true,
+      "cold_ttft": 8.055
+     },
+     {
+      "ttft": 8.283,
+      "text": "To make the HTTP client retry on a 503 Service Unavailable (also known as a 503), you can use the `requests` library's built-in",
+      "prompt_tokens": 6563,
+      "cached_tokens": 43,
+      "key": "session4/after-restart",
+      "matches": true,
+      "cold_ttft": 7.943
+     },
+     {
+      "ttft": 8.389,
+      "text": "Here's the updated `utils.py`:\n\n```python\n# utils.py\n\"\"\"\nUtility functions for the project.\n\n\"\"\"\n# Remove unused imports\nfrom types import",
+      "prompt_tokens": 6562,
+      "cached_tokens": 43,
+      "key": "session5/after-restart",
+      "matches": true,
+      "cold_ttft": 8.055
+     }
+    ],
+    "summary": {
+     "ttft_median": 8.383,
+     "after_restart_ttft_median": 8.389,
+     "first_after_restart_ttft": 8.62,
+     "speedup_vs_cold_median": 0.952,
+     "reused_fraction_median": 0.007,
+     "matches_reference": "6/6",
+     "peak_memory_gb": 2.84,
+     "disk_read_gb": 0.654,
+     "disk_written_gb": 0.216
+    },
+    "cache_dir_gb": 0.216
+   }
+  }
+ }
+}

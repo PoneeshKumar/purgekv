@@ -106,9 +106,14 @@ cache, vllm-mlx 0.4.1 with `--continuous-batching` and its SSD cache
   (28/28). oMLX matched 4/34 and vllm-mlx 4/34, but they also differ on `volatile`,
   where nothing is reused, so most of the difference comes from how they run the model,
   not from their caches.
-- `volatile` shows a gap in purgekv: when the start of every prompt changes, there is
-  nothing to reuse, and purgekv still saves every request to the SSD (1.3 GB written,
-  never read back).
+- `volatile` showed a gap in purgekv: when the start of every prompt changes, there is
+  nothing to reuse, and purgekv still saved every request to the SSD and read saved ones
+  back ahead of time (1.3 GB written, never used). Fixed since: purgekv now notices
+  prompts that repeat an earlier one under a new start and keeps them in RAM only, as
+  stock does. Same run setup, stock vs purgekv: 8.16 s vs 8.38 s, 0.22 GB written
+  (the first request only), peak memory 2.84 GB instead of 3.31 GB; `agents` and
+  `sessions` unchanged
+  ([report](https://github.com/PoneeshKumar/purgekv/blob/main/results/kvbench/kvbench-Llama-3.2-1B-Instruct-4bit-20261202-233726.md)).
 
 ## Library: layer-streamed resume
 

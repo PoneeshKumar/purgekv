@@ -479,3 +479,59 @@ def test_low_memory_stops_prefetch(tmp_path, monkeypatch):
     pc.insert_cache(M, toks(301), chat(300, 95))
     pc.insert_cache(M, toks(201, 10_000), chat(200, 96))  # pushes the first chat out of RAM
     assert not pc.prefetched and pc.stats["pressure_trims"] == 0
+
+
+# ---- prompts whose start changes on every request ----------------------------------------
+def volatile_request(pc, i, n_head=20, n_body=400):
+    """A request whose first line (a timestamp, say) is new each time; the rest repeats."""
+    t = toks(4) + toks(n_head, 50_000 + 100 * i) + toks(n_body, 1_000)
+    cache, rest = pc.fetch_nearest_cache(M, t)
+    done = t + toks(16, 90_000 + 100 * i)  # with its reply, as saved at the end of generation
+    pc.insert_cache(M, done, chat(len(done), 90 + i))
+    return cache, rest
+
+
+def test_prompts_with_a_new_start_each_time_stop_being_saved(tmp_path):
+    pc = SSDPromptCache(kv_dir=str(tmp_path), prefetch_bytes=0)
+    for i in range(6):
+        cache, rest = volatile_request(pc, i)
+        assert len(rest) >= 420  # at most the 4-token header is reused, as on stock mlx-lm
+    assert pc.stats["saves"] == 1 and pc.stats["volatile_skips"] == 5
+
+
+def test_after_a_restart_saved_chats_count_as_seen(tmp_path):
+    pc = SSDPromptCache(kv_dir=str(tmp_path), prefetch_bytes=0)
+    volatile_request(pc, 0)
+    pc = SSDPromptCache(kv_dir=str(tmp_path), prefetch_bytes=0)  # a restart: nothing recent
+    volatile_request(pc, 1)
+    assert pc.stats["saves"] == 0 and pc.stats["volatile_skips"] == 1
+
+
+def test_volatile_prompts_stop_prefetch(tmp_path):
+    pc = SSDPromptCache(max_size=1, kv_dir=str(tmp_path), prefetch_bytes=GB)
+    volatile_request(pc, 0)
+    volatile_request(pc, 1)  # pushes request 0 out of RAM: it would be read back ahead
+    assert not pc.prefetched
+
+
+def test_saving_resumes_when_a_cached_start_is_reused(tmp_path):
+    pc = SSDPromptCache(kv_dir=str(tmp_path), prefetch_bytes=0)
+    for i in range(4):
+        volatile_request(pc, i)
+    # the client continues a chat (a fixed id per session): its start is cached in RAM
+    t = toks(4) + toks(20, 50_000 + 300) + toks(400, 1_000) + toks(50, 80_000)
+    cache, rest = pc.fetch_nearest_cache(M, t)
+    assert cache is not None and len(rest) == 50
+    pc.insert_cache(M, t, chat(len(t), 99))
+    assert pc.volatile[M] == 0 and any(s["saved"] == len(t) for s in pc.stores[M].sessions.values())
+
+
+def test_new_conversations_are_always_saved(tmp_path):
+    """Agents that each start their own conversation reuse nothing at first, but they don't
+    repeat each other: every one is saved, so it comes back after an eviction or a restart."""
+    pc = SSDPromptCache(max_size=1, kv_dir=str(tmp_path), prefetch_bytes=0)
+    for i in range(5):
+        t = toks(4) + toks(400, 100_000 * (i + 1))
+        pc.fetch_nearest_cache(M, t)
+        pc.insert_cache(M, t, chat(len(t), 100 + i))
+    assert len(pc.stores[M].sessions) == 5 and pc.stats["volatile_skips"] == 0

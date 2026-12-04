@@ -28,7 +28,7 @@ client (chat apps, coding agents) gets this with no code changes. What it adds:
     trade-off, not purgekv's).
 """
 import argparse, json, logging, os, sys, time, uuid
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from mlx_lm.models.cache import (KVCache, LRUPromptCache, QuantizedKVCache, can_trim_prompt_cache,
@@ -49,6 +49,8 @@ MIN_REUSE = 64
 READ_RATIO = 16
 TAIL = 8  # tokens of a chat's last reply that a continuation of it must repeat
 RELIEVE_EVERY = 2.0  # seconds between memory checks that free RAM: let macOS catch up
+VOLATILE_AFTER = 1  # prompts in a row that repeat an earlier one under a new start: stop saving
+WINDOW = 32  # tokens compared to recognize a repeated prompt body
 
 
 def memory():
@@ -102,10 +104,13 @@ class SSDPromptCache(LRUPromptCache):
         self.tokens = {}      # (model key, session) -> np.int32 tokens covered by the saved cache
         self.waiting = OrderedDict()   # (model key, session) -> None, oldest reply first
         self.prefetched = {}  # (model key, session) -> (Future, nbytes)
+        self.recent = {}      # model key -> the last few prompts' tokens, to spot volatile starts
+        self.volatile = {}    # model key -> prompts in a row that reused nothing but repeat a recent one
         self._io = ThreadPoolExecutor(1, thread_name_prefix="purgekv-prefetch")
         self.stats = {"ram_hits": 0, "ssd_loads": 0, "prefetch_hits": 0, "prefetch_partial": 0,
                       "saves": 0, "bytes_written": 0, "bytes_read": 0, "save_s": 0.0, "load_s": 0.0,
-                      "evicted": 0, "disk_bytes": 0, "pressure_trims": 0, "pressure_freed": 0}
+                      "evicted": 0, "disk_bytes": 0, "pressure_trims": 0, "pressure_freed": 0,
+                      "volatile_skips": 0}
 
     # ---- per-model stores, reopened after a restart ---------------------------
     def _store(self, model):
@@ -186,6 +191,7 @@ class SSDPromptCache(LRUPromptCache):
             key = None
         if key is not None:
             self.waiting.pop((model, key), None)
+        self._watch_volatile(model, tokens, max(ram_n, n if key is not None else 0))
         if key is None or n <= ram_n:
             if cache is not None:
                 self.stats["ram_hits"] += 1
@@ -206,6 +212,47 @@ class SSDPromptCache(LRUPromptCache):
         self._schedule()
         self._dump()
         return loaded, tokens[n:]
+
+    # ---- prompts whose start changes on every request ---------------------------
+    # Some clients put a timestamp or request id at the top of the system prompt. Each
+    # request then shares only the chat template's header with every saved chat, so its KV
+    # is never reused, by it or anyone else: saving it, or reading saved ones ahead, only
+    # costs SSD traffic, time and RAM. Such a prompt reuses nothing and repeats a recent or
+    # saved prompt further on. After VOLATILE_AFTER of those in a row, prompts that start
+    # like no saved chat stay in RAM only (as in stock mlx-lm), and prefetch stops. The
+    # first prompt that reuses a cached start, from RAM or SSD, turns both back on: a client
+    # with a fixed id per session continues its chats (its first turn may stay RAM only).
+    def _watch_volatile(self, model, tokens, reused):
+        t = np.asarray(tokens, np.int32)
+        recent = self.recent.setdefault(model, deque(maxlen=8))
+        if reused >= MIN_REUSE:
+            self.volatile[model] = 0
+        elif self._repeats([*recent, *(v for (m, _), v in self.tokens.items() if m == model)], t, reused):
+            self.volatile[model] = self.volatile.get(model, 0) + 1
+            if self.volatile[model] == VOLATILE_AFTER:
+                for k in [k for k in self.prefetched if k[0] == model]:
+                    self.prefetched.pop(k)[0].cancel()
+                log.info("purgekv: prompts repeat earlier ones under a new start; new chats stay "
+                         "in RAM only until one reuses a cached start")
+        else:
+            self.volatile[model] = 0  # a new conversation: it will likely continue
+        recent.append(t)
+
+    def _volatile(self, model):
+        return self.volatile.get(model, 0) >= VOLATILE_AFTER
+
+    @staticmethod
+    def _repeats(recent, t, start):
+        """Does t, past its first `start` tokens, repeat one of the recent prompts?"""
+        q = start + (len(t) - start) // 2  # the middle of the part that differs
+        if len(t) - start < MIN_REUSE or q + WINDOW > len(t):
+            return False
+        w = t[q:q + WINDOW]
+        for old in recent:
+            for i in np.flatnonzero(old[:len(old) - WINDOW + 1] == w[0]):
+                if np.array_equal(old[i:i + WINDOW], w):
+                    return True
+        return False
 
     def insert_cache(self, model, tokens, prompt_cache, *, cache_type="assistant"):
         super().insert_cache(model, tokens, prompt_cache, cache_type=cache_type)
@@ -313,6 +360,9 @@ class SSDPromptCache(LRUPromptCache):
         if src is not None and (store.sessions[src]["info"].get("layout", layout) != layout or
                                 any(("quant" in meta) != quant for _, meta in store.sessions[src]["segs"])):
             src, m = None, 0  # a different cache layout (mlx-lm switched to quantized): start fresh
+        if m < MIN_REUSE and self._volatile(model):
+            self.stats["volatile_skips"] += 1
+            return  # starts like no saved chat while the client changes every start: RAM only
         src_n = len(self.tokens[(model, src)]) if src is not None else 0
         if src is not None and m == n == src_n:
             self.waiting.pop((model, src), None)
@@ -500,11 +550,12 @@ class SSDPromptCache(LRUPromptCache):
         if self._tight(margin=5) is not None:
             return  # reading ahead would take RAM that macOS is short of
         try:
-            for k in [k for k in self.prefetched if k not in self.waiting or self._in_ram(k[0], self.tokens[k])]:
+            for k in [k for k in self.prefetched if k not in self.waiting or self._in_ram(k[0], self.tokens[k])
+                      or self._volatile(k[0])]:
                 self.prefetched.pop(k)[0].cancel()  # consumed elsewhere or back in RAM
             used = sum(nb for _, nb in self.prefetched.values())
             for k in self.waiting:  # oldest reply first: in an agent loop it comes back first
-                if k in self.prefetched or self._in_ram(k[0], self.tokens[k]):
+                if k in self.prefetched or self._volatile(k[0]) or self._in_ram(k[0], self.tokens[k]):
                     continue
                 store = self.stores[k[0]]
                 segs, snap = self._files(*k)
