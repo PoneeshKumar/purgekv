@@ -8,7 +8,9 @@
   speedup over no cache, cached tokens, whether each greedy reply matches a no-cache
   reference, peak memory, SSD bytes read and written, and cache size on disk. Every
   engine gets identical requests. Presets for stock mlx-lm, purgekv, oMLX and vllm-mlx;
-  any other server with `--engine`. A watchdog stops the server when free RAM falls below
+  any other server with `--engine`. Each request's time is split into time to first token
+  and the rest (decode share, decode tok/s). An `edits` workload asks agents to rewrite a
+  function of the file in their context, as coding agents do. A watchdog stops the server when free RAM falls below
   `--stop-below-free` percent (default 20). First run (Llama 3.2 1B, 16 GB M4), time to
   first token:
   - `agents`, first turn after a restart: mlx-lm 5.16 s, purgekv 0.98 s, oMLX 2.34 s,
@@ -17,6 +19,17 @@
   - Replies match the no-cache reference on mlx-lm and purgekv in every request.
   - `volatile`: purgekv was ~10% slower than stock and wrote 1.3 GB it never read
     (fixed below).
+- **`purgekv-server --spec`: speculative decoding with no draft model.** Each step guesses
+  the next tokens from where the chat's last tokens occurred before, in the chat or in
+  earlier replies (saved on the SSD, so they outlive restarts), and the model checks the
+  guess in one pass; replies are unchanged. The idea of SuffixDecoding (NeurIPS 2025) and
+  prompt-lookup decoding. On an M4, checking a guessed token is far from free (3B: 25 ms
+  for 1, 185 ms for 16), so a tuner measures check costs and acceptance while serving and
+  checks only as many tokens as pay off; without it, some 3B replies were 0.68× as fast.
+  kvbench, reply speed purgekv → `--spec`: `edits` 96 → 340 tok/s on Llama 3.2 1B,
+  33 → 41 on 3B; `agents` 77 → 107 (1B), unchanged (3B). Replies match no cache in 30 of
+  30. Requests are served one at a time while it is on; models with recurrent layers keep
+  batching. `stats.json` counts `spec_steps`, `spec_drafted`, `spec_accepted`.
 
 ### Fixed
 - **purgekv-server saved prompts nobody would reuse.** Some clients put a timestamp or

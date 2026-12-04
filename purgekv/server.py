@@ -2,7 +2,7 @@
 
   purgekv-server --model mlx-community/Llama-3.2-3B-Instruct-4bit \\
                  --prompt-cache-bytes 4GB [--kv-dir DIR] [--disk-gb 20] [--min-free 15]
-                 [--prefetch-gb 2] [--kv-bits 8]
+                 [--prefetch-gb 2] [--kv-bits 8] [--spec]
 
 Every flag of `mlx_lm.server` works; the OpenAI-compatible API is unchanged, so any
 client (chat apps, coding agents) gets this with no code changes. What it adds:
@@ -23,6 +23,12 @@ client (chat apps, coding agents) gets this with no code changes. What it adds:
     not wait for the SSD.
   * Any model mlx_lm.server runs: full-attention layers are appended a turn at a time;
     sliding-window and recurrent layers (Gemma 3, Qwen3.5) are saved whole per turn.
+  * --spec: speculative decoding with no draft model. Each step guesses the next tokens
+    from where the chat's last tokens occurred before (in the chat, or in earlier
+    replies saved on the SSD) and the model checks the guess in one pass, so replies are
+    unchanged. Agents copy a lot (edits repeat the file, tool calls repeat arguments),
+    and those runs come out several tokens per step. Requests are then served one at a
+    time instead of batched; models with recurrent layers keep batching.
   * --kv-bits 8 (an mlx-lm flag) caches are stored as is: about half the bytes to write,
     store and read back. Outputs can differ slightly from full precision (mlx-lm's
     trade-off, not purgekv's).
@@ -34,6 +40,7 @@ import numpy as np
 from mlx_lm.models.cache import (KVCache, LRUPromptCache, QuantizedKVCache, can_trim_prompt_cache,
                                   load_prompt_cache, save_prompt_cache)
 
+from . import spec
 from .segstore import SegmentKVStore, INDEX
 
 CONFIG = {"kv_dir": os.path.expanduser("~/.cache/purgekv/server"), "prefetch_bytes": 2 << 30,
@@ -180,6 +187,7 @@ class SSDPromptCache(LRUPromptCache):
 
     # ---- LRUPromptCache interface ---------------------------------------------
     def fetch_nearest_cache(self, model, tokens):
+        spec.CONTEXT.model, spec.CONTEXT.tokens = model, list(tokens)
         cache, rest = super().fetch_nearest_cache(model, tokens)
         ram_n = len(tokens) - len(rest)
         try:
@@ -314,7 +322,7 @@ class SSDPromptCache(LRUPromptCache):
         try:
             os.makedirs(self.root, exist_ok=True)
             with open(os.path.join(self.root, "stats.json.tmp"), "w") as f:
-                json.dump(self.stats, f)
+                json.dump({**self.stats, **(spec.STATS if CONFIG.get("spec") else {})}, f)
             os.replace(os.path.join(self.root, "stats.json.tmp"), os.path.join(self.root, "stats.json"))
         except OSError:
             pass
@@ -576,6 +584,7 @@ def main(argv=None):
     ap.add_argument("--disk-gb", type=float, default=20.0)
     ap.add_argument("--min-free", type=float, default=15.0)
     ap.add_argument("--prompt-cache-bytes", default=None)
+    ap.add_argument("--spec", action="store_true")
     ours, rest = ap.parse_known_args(argv)
     if "-h" in rest or "--help" in rest:
         print(__doc__)
@@ -589,6 +598,9 @@ def main(argv=None):
         rest += ["--prompt-cache-bytes", ours.prompt_cache_bytes]
     import mlx_lm.server as srv
     srv.LRUPromptCache = SSDPromptCache  # run() builds the server's prompt cache from this name
+    if ours.spec:
+        CONFIG["spec"] = True
+        spec.install(srv, os.path.join(CONFIG["kv_dir"], "spec"))
     sys.argv = [sys.argv[0]] + rest
     srv.main()
 

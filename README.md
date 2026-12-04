@@ -51,6 +51,27 @@ Four agents sharing one server on a 16 GB M4 (8K-token contexts, RAM for about o
   every reload. Replies can differ slightly from full precision (mlx-lm's trade-off).
 - Replies match stock mlx-lm with enough RAM to keep every chat: 20 of 20 turns.
 
+**Faster replies with `--spec` (new, opt-in).** Agents copy: an edit repeats most of the
+file it read, a tool call repeats the last one's arguments. With `--spec`, each step looks
+up the chat's last tokens in the chat itself and in earlier replies (kept on the SSD, so
+they survive restarts), guesses the tokens that followed, and the model checks the guess
+in one pass. Replies are the ones the model gives without it. No draft model, so no extra
+RAM. Checking guessed tokens costs more on a Mac GPU than on a datacenter GPU (3B on an
+M4: 25 ms for 1 token, 185 ms for 16), so the server measures that cost while it runs
+and checks only as many as pay off. kvbench, 16 GB M4, replies match no cache in 30 of 30:
+
+| Reply speed (tok/s) | purgekv | **purgekv `--spec`** | Whole workload |
+|---|---|---|---|
+| `edits`, Llama 3.2 1B | 96 | **340 (3.5×)** | 33.9 s → 15.7 s |
+| `agents`, Llama 3.2 1B | 77 | **107 (1.4×)** | 27.7 s → 22.0 s |
+| `edits`, Llama 3.2 3B | 33 | **41 (1.24×)** | 36.2 s → 32.1 s |
+| `agents`, Llama 3.2 3B | 30 | 30 | 57.9 s → 54.2 s |
+
+`edits` asks each agent to rewrite a function of the file in its context; `agents` replies
+are free text. With `--spec`, requests are served one at a time instead of batched, so
+it suits one agent (or agents taking turns) better than many at once. Models with
+recurrent layers (Qwen3.5) keep batching and don't speculate.
+
 **A real multi-agent task.** Five agents (ideas, code, QA, backtest, paper execution)
 building a trading strategy on Qwen3-8B, 1 GB of RAM for their chats: average wait for
 the first token **15.7 s → 7.0 s**; agents whose chat had left RAM **21.8 s → 6.9 s**.
@@ -254,7 +275,8 @@ With chat templates that rewrite earlier replies (Qwen3 drops the empty `<think>
 each save also rewrites the previous turn, so SSD writes are about 2× the minimum.
 The `--min-free` RAM release has been tested with a forced threshold and in unit tests,
 not yet under real memory pressure; it checks memory at most every 2 seconds, after
-each saved reply.
+each saved reply. `--spec` has been measured on Llama 3.2 1B and 3B only; its gain on 3B
+is well below 1B's, and it learns check costs afresh after each restart.
 
 ## License
 

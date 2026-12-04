@@ -1,0 +1,497 @@
+{
+ "args": {
+  "model": "mlx-community/Llama-3.2-1B-Instruct-4bit",
+  "engines": "purgekv,purgekv-spec",
+  "engine": [],
+  "reference": "mlx-lm-nocache",
+  "scenarios": "edits,agents",
+  "ctx": 4096,
+  "agents": 3,
+  "rounds": 2,
+  "sessions": 3,
+  "think_s": 1.0,
+  "ram_gb": 0.3,
+  "max_tokens": 256,
+  "port": 8790,
+  "stop_below_free": 20,
+  "start_timeout": 600,
+  "request_timeout": 1800,
+  "out": "results/kvbench",
+  "report": null
+ },
+ "machine": "Apple M4, 16 GB, macOS 26.6.2",
+ "results": {
+  "edits": {
+   "purgekv": {
+    "rows": [
+     {
+      "ttft": 2.888,
+      "total_s": 5.402,
+      "text": "```python\n\"\"\"A lexical analyzer class for simple shell-like syntaxes.\"\"\"\n\n# Module and documentation by Eric S. Raymond, 21 Dec 1998\n# Input stacking and error message cleanup added by ESR, March 2000\n# push_source() and pop_source() made explicit by ESR, January 2001.\n# Posix compliance, split(), string arguments, and\n# iterator interface by Gustavo Niemeyer, April 2003.\n# changes to tokenize more like Posix shells by Vinay Sajip, July 2016.\n\nimport os\nimport re\nimport sys\nfrom collections import deque\n\nfrom io import StringIO\n\n__all__ = [\"shlex\", \"split\", \"quote\", \"join\"]\n\nclass shlex:\n    \"A lexical analyzer class for simple shell-like syntaxes.\"\n    def __init__(self, instream=None, infile=None, posix=False,\n                 punctuation_chars=False):\n        if isinstance(infile, str):\n            instream = StringIO(infile)\n        if instream is not None:\n            self.instream = instream\n            self.infile = infile\n        else:\n            self.instream = sys.stdin\n            self.infile = None\n        self.posix = posix\n        if posix",
+      "prompt_tokens": 2892,
+      "cached_tokens": 0,
+      "completion_tokens": 256,
+      "key": "r0/agent0",
+      "matches": true,
+      "cold_ttft": 3.095
+     },
+     {
+      "ttft": 3.024,
+      "total_s": 5.719,
+      "text": "```python\n\"\"\"More comprehensive traceback formatting for Python scripts.\n\nTo enable this module, do:\n\n    import cgitb; cgitb.enable()\n\nat the top of your script.  The optional arguments to enable() are:\n\n    display     - if true, tracebacks are displayed in the web browser\n    logdir      - if set, tracebacks are written to files in this directory\n    context     - number of lines of source code to show for each stack frame\n    format      - 'text' or 'html' controls the output format\n\nBy default, tracebacks are displayed but not saved, the context is 5 lines\nand the output format is 'html' (for backwards compatibility with the\noriginal use of this module)\n\nAlternatively, if you have caught an exception and want cgitb to display it\nfor you, call cgitb.handler().  The optional argument to handler() is a\n3-item tuple (etype, evalue, etb) just like the value of sys.exc_info().\nThe default handler displays output as HTML.\n\n\"\"\"\nimport inspect\nimport keyword\nimport linecache\nimport os\nimport pydoc\nimport sys\nimport tempfile\nimport time\nimport tokenize\nimport traceback\nimport warnings\nfrom html import",
+      "prompt_tokens": 3159,
+      "cached_tokens": 43,
+      "completion_tokens": 256,
+      "key": "r0/agent1",
+      "matches": true,
+      "cold_ttft": 2.85
+     },
+     {
+      "ttft": 2.408,
+      "total_s": 4.866,
+      "text": "```python\n\"\"\"This module provides the components needed to build your own __import__\nfunction.  Undocumented functions are obsolete.\n\nIn most cases it is preferred you consider using the importlib module's\nfunctionality over this module.\n\n\"\"\"\n# (Probably) need to stay in _imp\nfrom _imp import (lock_held, acquire_lock, release_lock,\n                  get_frozen_object, is_frozen_package,\n                  init_frozen, is_builtin, is_frozen,\n                  _fix_co_filename, _frozen_module_names)\ntry:\n    from _imp import create_dynamic\nexcept ImportError:\n    # Platform doesn't support dynamic loading.\n    create_dynamic = None\n\nfrom importlib._bootstrap import _ERR_MSG, _exec, _load, _builtin_from_name\nfrom importlib._bootstrap_external import SourcelessFileLoader\n\nfrom importlib import machinery\nfrom importlib import util\nimport importlib\nimport os\nimport sys\nimport tokenize\nimport types\nimport warnings\n\nwarnings.warn(\"the imp module is deprecated in favour of importlib and slated \"\n              \"for removal in Python 3.12; \"\n              \"see the module's documentation for alternative uses\",\n              DeprecationWarning, stacklevel=2)\n\n# DEPRECATED\nSEARCH",
+      "prompt_tokens": 2477,
+      "cached_tokens": 43,
+      "completion_tokens": 256,
+      "key": "r0/agent2",
+      "matches": true,
+      "cold_ttft": 2.249
+     },
+     {
+      "ttft": 0.232,
+      "total_s": 2.771,
+      "text": "```python\n\"\"\"A lexical analyzer class for simple shell-like syntaxes.\"\"\"\n\n# Module and documentation by Eric S. Raymond, 21 Dec 1998\n# Input stacking and error message cleanup added by ESR, March 2000\n# push_source() and pop_source() made explicit by ESR, January 2001.\n# Posix compliance, split(), string arguments, and\n# iterator interface by Gustavo Niemeyer, April 2003.\n# changes to tokenize more like Posix shells by Vinay Sajip, July 2016.\n\nimport os\nimport re\nimport sys\nfrom collections import deque\n\nfrom io import StringIO\n\n__all__ = [\"shlex\", \"split\", \"quote\", \"join\"]\n\nclass shlex:\n    \"A lexical analyzer class for simple shell-like syntaxes.\"\n    def __init__(self, instream=None, infile=None, posix=False,\n                 punctuation_chars=False):\n        if isinstance(infile, str):\n            instream = StringIO(infile)\n        if instream is not None:\n            self.instream = instream\n            self.infile = infile\n        else:\n            self.instream = sys.stdin\n            self.infile = None\n        self.posix = posix\n        if posix",
+      "prompt_tokens": 3194,
+      "cached_tokens": 3148,
+      "completion_tokens": 256,
+      "key": "r1/agent0",
+      "matches": true,
+      "cold_ttft": 2.921
+     },
+     {
+      "ttft": 0.312,
+      "total_s": 3.294,
+      "text": "```python\n\"\"\"More comprehensive traceback formatting for Python scripts.\n\nTo enable this module, do:\n\n    import cgitb; cgitb.enable()\n\nat the top of your script.  The optional arguments to enable() are:\n\n    display     - if true, tracebacks are displayed in the web browser\n    logdir      - if set, tracebacks are written to files in this directory\n    context     - number of lines of source code to show for each stack frame\n    format      - 'text' or 'html' controls the output format\n\nBy default, tracebacks are displayed but not saved, the context is 5 lines\nand the output format is 'html' (for backwards compatibility with the\noriginal use of this module)\n\nAlternatively, if you have caught an exception and want cgitb to display it\nfor you, call cgitb.handler().  The optional argument to handler() is a\n3-item tuple (etype, evalue, etb) just like the value of sys.exc_info().\nThe default handler displays output as HTML.\n\n\"\"\"\nimport inspect\nimport keyword\nimport linecache\nimport os\nimport pydoc\nimport sys\nimport tempfile\nimport time\nimport tokenize\nimport traceback\nimport warnings\nfrom html import",
+      "prompt_tokens": 3462,
+      "cached_tokens": 3415,
+      "completion_tokens": 256,
+      "key": "r1/agent1",
+      "matches": true,
+      "cold_ttft": 3.21
+     },
+     {
+      "ttft": 0.221,
+      "total_s": 2.732,
+      "text": "```python\n\"\"\"This module provides the components needed to build your own __import__\nfunction.  Undocumented functions are obsolete.\n\nIn most cases it is preferred you consider using the importlib module's\nfunctionality over this module.\n\n\"\"\"\n# (Probably) need to stay in _imp\nfrom _imp import (lock_held, acquire_lock, release_lock,\n                  get_frozen_object, is_frozen_package,\n                  init_frozen, is_builtin, is_frozen,\n                  _fix_co_filename, _frozen_module_names)\ntry:\n    from _imp import create_dynamic\nexcept ImportError:\n    # Platform doesn't support dynamic loading.\n    create_dynamic = None\n\nfrom importlib._bootstrap import _ERR_MSG, _exec, _load, _builtin_from_name\nfrom importlib._bootstrap_external import SourcelessFileLoader\n\nfrom importlib import machinery\nfrom importlib import util\nimport importlib\nimport os\nimport sys\nimport tokenize\nimport types\nimport warnings\n\nwarnings.warn(\"the imp module is deprecated in favour of importlib and slated \"\n              \"for removal in Python 3.12; \"\n              \"see the module's documentation for alternative uses\",\n              DeprecationWarning, stacklevel=2)\n\n# DEPRECATED\nSEARCH",
+      "prompt_tokens": 2780,
+      "cached_tokens": 2733,
+      "completion_tokens": 256,
+      "key": "r1/agent2",
+      "matches": true,
+      "cold_ttft": 2.556
+     },
+     {
+      "ttft": 0.505,
+      "total_s": 3.125,
+      "text": "```python\n\"\"\"A lexical analyzer class for simple shell-like syntaxes.\"\"\"\n\n# Module and documentation by Eric S. Raymond, 21 Dec 1998\n# Input stacking and error message cleanup added by ESR, March 2000\n# push_source() and pop_source() made explicit by ESR, January 2001.\n# Posix compliance, split(), string arguments, and\n# iterator interface by Gustavo Niemeyer, April 2003.\n# changes to tokenize more like Posix shells by Vinay Sajip, July 2016.\n\nimport os\nimport re\nimport sys\nfrom collections import deque\n\nfrom io import StringIO\n\n__all__ = [\"shlex\", \"split\", \"quote\", \"join\"]\n\nclass shlex:\n    \"A lexical analyzer class for simple shell-like syntaxes.\"\n    def __init__(self, instream=None, infile=None, posix=False,\n                 punctuation_chars=False):\n        if isinstance(infile, str):\n            instream = StringIO(infile)\n        if instream is not None:\n            self.instream = instream\n            self.infile = infile\n        else:\n            self.instream = sys.stdin\n            self.infile = None\n        self.posix = posix\n        if posix",
+      "prompt_tokens": 3497,
+      "cached_tokens": 3450,
+      "completion_tokens": 256,
+      "key": "r2/agent0/after-restart",
+      "matches": true,
+      "cold_ttft": 3.566
+     },
+     {
+      "ttft": 0.246,
+      "total_s": 3.106,
+      "text": "```python\n\"\"\"More comprehensive traceback formatting for Python scripts.\n\nTo enable this module, do:\n\n    import cgitb; cgitb.enable()\n\nat the top of your script.  The optional arguments to enable() are:\n\n    display     - if true, tracebacks are displayed in the web browser\n    logdir      - if set, tracebacks are written to files in this directory\n    context     - number of lines of source code to show for each stack frame\n    format      - 'text' or 'html' controls the output format\n\nBy default, tracebacks are displayed but not saved, the context is 5 lines\nand the output format is 'html' (for backwards compatibility with the\noriginal use of this module)\n\nAlternatively, if you have caught an exception and want cgitb to display it\nfor you, call cgitb.handler().  The optional argument to handler() is a\n3-item tuple (etype, evalue, etb) just like the value of sys.exc_info().\nThe default handler displays output as HTML.\n\n\"\"\"\nimport inspect\nimport keyword\nimport linecache\nimport os\nimport pydoc\nimport sys\nimport tempfile\nimport time\nimport tokenize\nimport traceback\nimport warnings\nfrom html import",
+      "prompt_tokens": 3766,
+      "cached_tokens": 3718,
+      "completion_tokens": 256,
+      "key": "r2/agent1/after-restart",
+      "matches": true,
+      "cold_ttft": 3.665
+     },
+     {
+      "ttft": 0.239,
+      "total_s": 2.871,
+      "text": "```python\n\"\"\"This module provides the components needed to build your own __import__\nfunction.  Undocumented functions are obsolete.\n\nIn most cases it is preferred you consider using the importlib module's\nfunctionality over this module.\n\n\"\"\"\n# (Probably) need to stay in _imp\nfrom _imp import (lock_held, acquire_lock, release_lock,\n                  get_frozen_object, is_frozen_package,\n                  init_frozen, is_builtin, is_frozen,\n                  _fix_co_filename, _frozen_module_names)\ntry:\n    from _imp import create_dynamic\nexcept ImportError:\n    # Platform doesn't support dynamic loading.\n    create_dynamic = None\n\nfrom importlib._bootstrap import _ERR_MSG, _exec, _load, _builtin_from_name\nfrom importlib._bootstrap_external import SourcelessFileLoader\n\nfrom importlib import machinery\nfrom importlib import util\nimport importlib\nimport os\nimport sys\nimport tokenize\nimport types\nimport warnings\n\nwarnings.warn(\"the imp module is deprecated in favour of importlib and slated \"\n              \"for removal in Python 3.12; \"\n              \"see the module's documentation for alternative uses\",\n              DeprecationWarning, stacklevel=2)\n\n# DEPRECATED\nSEARCH",
+      "prompt_tokens": 3083,
+      "cached_tokens": 3036,
+      "completion_tokens": 256,
+      "key": "r2/agent2/after-restart",
+      "matches": true,
+      "cold_ttft": 2.903
+     }
+    ],
+    "summary": {
+     "ttft_median": 0.312,
+     "after_restart_ttft_median": 0.246,
+     "first_after_restart_ttft": 0.505,
+     "speedup_vs_cold_median": 10.288,
+     "reused_fraction_median": 0.985,
+     "decode_share": 0.703,
+     "decode_tok_s": 96.4,
+     "matches_reference": "9/9",
+     "peak_memory_gb": 2.38,
+     "disk_read_gb": 0.883,
+     "disk_written_gb": 0.362
+    },
+    "cache_dir_gb": 0.361
+   },
+   "purgekv-spec": {
+    "rows": [
+     {
+      "ttft": 2.747,
+      "total_s": 3.816,
+      "text": "```python\n\"\"\"A lexical analyzer class for simple shell-like syntaxes.\"\"\"\n\n# Module and documentation by Eric S. Raymond, 21 Dec 1998\n# Input stacking and error message cleanup added by ESR, March 2000\n# push_source() and pop_source() made explicit by ESR, January 2001.\n# Posix compliance, split(), string arguments, and\n# iterator interface by Gustavo Niemeyer, April 2003.\n# changes to tokenize more like Posix shells by Vinay Sajip, July 2016.\n\nimport os\nimport re\nimport sys\nfrom collections import deque\n\nfrom io import StringIO\n\n__all__ = [\"shlex\", \"split\", \"quote\", \"join\"]\n\nclass shlex:\n    \"A lexical analyzer class for simple shell-like syntaxes.\"\n    def __init__(self, instream=None, infile=None, posix=False,\n                 punctuation_chars=False):\n        if isinstance(infile, str):\n            instream = StringIO(infile)\n        if instream is not None:\n            self.instream = instream\n            self.infile = infile\n        else:\n            self.instream = sys.stdin\n            self.infile = None\n        self.posix = posix\n        if posix",
+      "prompt_tokens": 2892,
+      "cached_tokens": 0,
+      "completion_tokens": 256,
+      "key": "r0/agent0",
+      "matches": true,
+      "cold_ttft": 3.095
+     },
+     {
+      "ttft": 2.757,
+      "total_s": 3.5,
+      "text": "```python\n\"\"\"More comprehensive traceback formatting for Python scripts.\n\nTo enable this module, do:\n\n    import cgitb; cgitb.enable()\n\nat the top of your script.  The optional arguments to enable() are:\n\n    display     - if true, tracebacks are displayed in the web browser\n    logdir      - if set, tracebacks are written to files in this directory\n    context     - number of lines of source code to show for each stack frame\n    format      - 'text' or 'html' controls the output format\n\nBy default, tracebacks are displayed but not saved, the context is 5 lines\nand the output format is 'html' (for backwards compatibility with the\noriginal use of this module)\n\nAlternatively, if you have caught an exception and want cgitb to display it\nfor you, call cgitb.handler().  The optional argument to handler() is a\n3-item tuple (etype, evalue, etb) just like the value of sys.exc_info().\nThe default handler displays output as HTML.\n\n\"\"\"\nimport inspect\nimport keyword\nimport linecache\nimport os\nimport pydoc\nimport sys\nimport tempfile\nimport time\nimport tokenize\nimport traceback\nimport warnings\nfrom html import",
+      "prompt_tokens": 3159,
+      "cached_tokens": 43,
+      "completion_tokens": 256,
+      "key": "r0/agent1",
+      "matches": true,
+      "cold_ttft": 2.85
+     },
+     {
+      "ttft": 2.155,
+      "total_s": 2.877,
+      "text": "```python\n\"\"\"This module provides the components needed to build your own __import__\nfunction.  Undocumented functions are obsolete.\n\nIn most cases it is preferred you consider using the importlib module's\nfunctionality over this module.\n\n\"\"\"\n# (Probably) need to stay in _imp\nfrom _imp import (lock_held, acquire_lock, release_lock,\n                  get_frozen_object, is_frozen_package,\n                  init_frozen, is_builtin, is_frozen,\n                  _fix_co_filename, _frozen_module_names)\ntry:\n    from _imp import create_dynamic\nexcept ImportError:\n    # Platform doesn't support dynamic loading.\n    create_dynamic = None\n\nfrom importlib._bootstrap import _ERR_MSG, _exec, _load, _builtin_from_name\nfrom importlib._bootstrap_external import SourcelessFileLoader\n\nfrom importlib import machinery\nfrom importlib import util\nimport importlib\nimport os\nimport sys\nimport tokenize\nimport types\nimport warnings\n\nwarnings.warn(\"the imp module is deprecated in favour of importlib and slated \"\n              \"for removal in Python 3.12; \"\n              \"see the module's documentation for alternative uses\",\n              DeprecationWarning, stacklevel=2)\n\n# DEPRECATED\nSEARCH",
+      "prompt_tokens": 2477,
+      "cached_tokens": 43,
+      "completion_tokens": 256,
+      "key": "r0/agent2",
+      "matches": true,
+      "cold_ttft": 2.249
+     },
+     {
+      "ttft": 0.169,
+      "total_s": 0.873,
+      "text": "```python\n\"\"\"A lexical analyzer class for simple shell-like syntaxes.\"\"\"\n\n# Module and documentation by Eric S. Raymond, 21 Dec 1998\n# Input stacking and error message cleanup added by ESR, March 2000\n# push_source() and pop_source() made explicit by ESR, January 2001.\n# Posix compliance, split(), string arguments, and\n# iterator interface by Gustavo Niemeyer, April 2003.\n# changes to tokenize more like Posix shells by Vinay Sajip, July 2016.\n\nimport os\nimport re\nimport sys\nfrom collections import deque\n\nfrom io import StringIO\n\n__all__ = [\"shlex\", \"split\", \"quote\", \"join\"]\n\nclass shlex:\n    \"A lexical analyzer class for simple shell-like syntaxes.\"\n    def __init__(self, instream=None, infile=None, posix=False,\n                 punctuation_chars=False):\n        if isinstance(infile, str):\n            instream = StringIO(infile)\n        if instream is not None:\n            self.instream = instream\n            self.infile = infile\n        else:\n            self.instream = sys.stdin\n            self.infile = None\n        self.posix = posix\n        if posix",
+      "prompt_tokens": 3194,
+      "cached_tokens": 3148,
+      "completion_tokens": 256,
+      "key": "r1/agent0",
+      "matches": true,
+      "cold_ttft": 2.921
+     },
+     {
+      "ttft": 0.197,
+      "total_s": 0.876,
+      "text": "```python\n\"\"\"More comprehensive traceback formatting for Python scripts.\n\nTo enable this module, do:\n\n    import cgitb; cgitb.enable()\n\nat the top of your script.  The optional arguments to enable() are:\n\n    display     - if true, tracebacks are displayed in the web browser\n    logdir      - if set, tracebacks are written to files in this directory\n    context     - number of lines of source code to show for each stack frame\n    format      - 'text' or 'html' controls the output format\n\nBy default, tracebacks are displayed but not saved, the context is 5 lines\nand the output format is 'html' (for backwards compatibility with the\noriginal use of this module)\n\nAlternatively, if you have caught an exception and want cgitb to display it\nfor you, call cgitb.handler().  The optional argument to handler() is a\n3-item tuple (etype, evalue, etb) just like the value of sys.exc_info().\nThe default handler displays output as HTML.\n\n\"\"\"\nimport inspect\nimport keyword\nimport linecache\nimport os\nimport pydoc\nimport sys\nimport tempfile\nimport time\nimport tokenize\nimport traceback\nimport warnings\nfrom html import",
+      "prompt_tokens": 3462,
+      "cached_tokens": 3415,
+      "completion_tokens": 256,
+      "key": "r1/agent1",
+      "matches": true,
+      "cold_ttft": 3.21
+     },
+     {
+      "ttft": 0.177,
+      "total_s": 0.826,
+      "text": "```python\n\"\"\"This module provides the components needed to build your own __import__\nfunction.  Undocumented functions are obsolete.\n\nIn most cases it is preferred you consider using the importlib module's\nfunctionality over this module.\n\n\"\"\"\n# (Probably) need to stay in _imp\nfrom _imp import (lock_held, acquire_lock, release_lock,\n                  get_frozen_object, is_frozen_package,\n                  init_frozen, is_builtin, is_frozen,\n                  _fix_co_filename, _frozen_module_names)\ntry:\n    from _imp import create_dynamic\nexcept ImportError:\n    # Platform doesn't support dynamic loading.\n    create_dynamic = None\n\nfrom importlib._bootstrap import _ERR_MSG, _exec, _load, _builtin_from_name\nfrom importlib._bootstrap_external import SourcelessFileLoader\n\nfrom importlib import machinery\nfrom importlib import util\nimport importlib\nimport os\nimport sys\nimport tokenize\nimport types\nimport warnings\n\nwarnings.warn(\"the imp module is deprecated in favour of importlib and slated \"\n              \"for removal in Python 3.12; \"\n              \"see the module's documentation for alternative uses\",\n              DeprecationWarning, stacklevel=2)\n\n# DEPRECATED\nSEARCH",
+      "prompt_tokens": 2780,
+      "cached_tokens": 2733,
+      "completion_tokens": 256,
+      "key": "r1/agent2",
+      "matches": true,
+      "cold_ttft": 2.556
+     },
+     {
+      "ttft": 0.189,
+      "total_s": 1.037,
+      "text": "```python\n\"\"\"A lexical analyzer class for simple shell-like syntaxes.\"\"\"\n\n# Module and documentation by Eric S. Raymond, 21 Dec 1998\n# Input stacking and error message cleanup added by ESR, March 2000\n# push_source() and pop_source() made explicit by ESR, January 2001.\n# Posix compliance, split(), string arguments, and\n# iterator interface by Gustavo Niemeyer, April 2003.\n# changes to tokenize more like Posix shells by Vinay Sajip, July 2016.\n\nimport os\nimport re\nimport sys\nfrom collections import deque\n\nfrom io import StringIO\n\n__all__ = [\"shlex\", \"split\", \"quote\", \"join\"]\n\nclass shlex:\n    \"A lexical analyzer class for simple shell-like syntaxes.\"\n    def __init__(self, instream=None, infile=None, posix=False,\n                 punctuation_chars=False):\n        if isinstance(infile, str):\n            instream = StringIO(infile)\n        if instream is not None:\n            self.instream = instream\n            self.infile = infile\n        else:\n            self.instream = sys.stdin\n            self.infile = None\n        self.posix = posix\n        if posix",
+      "prompt_tokens": 3497,
+      "cached_tokens": 3450,
+      "completion_tokens": 256,
+      "key": "r2/agent0/after-restart",
+      "matches": true,
+      "cold_ttft": 3.566
+     },
+     {
+      "ttft": 0.221,
+      "total_s": 0.901,
+      "text": "```python\n\"\"\"More comprehensive traceback formatting for Python scripts.\n\nTo enable this module, do:\n\n    import cgitb; cgitb.enable()\n\nat the top of your script.  The optional arguments to enable() are:\n\n    display     - if true, tracebacks are displayed in the web browser\n    logdir      - if set, tracebacks are written to files in this directory\n    context     - number of lines of source code to show for each stack frame\n    format      - 'text' or 'html' controls the output format\n\nBy default, tracebacks are displayed but not saved, the context is 5 lines\nand the output format is 'html' (for backwards compatibility with the\noriginal use of this module)\n\nAlternatively, if you have caught an exception and want cgitb to display it\nfor you, call cgitb.handler().  The optional argument to handler() is a\n3-item tuple (etype, evalue, etb) just like the value of sys.exc_info().\nThe default handler displays output as HTML.\n\n\"\"\"\nimport inspect\nimport keyword\nimport linecache\nimport os\nimport pydoc\nimport sys\nimport tempfile\nimport time\nimport tokenize\nimport traceback\nimport warnings\nfrom html import",
+      "prompt_tokens": 3766,
+      "cached_tokens": 3718,
+      "completion_tokens": 256,
+      "key": "r2/agent1/after-restart",
+      "matches": true,
+      "cold_ttft": 3.665
+     },
+     {
+      "ttft": 0.329,
+      "total_s": 0.989,
+      "text": "```python\n\"\"\"This module provides the components needed to build your own __import__\nfunction.  Undocumented functions are obsolete.\n\nIn most cases it is preferred you consider using the importlib module's\nfunctionality over this module.\n\n\"\"\"\n# (Probably) need to stay in _imp\nfrom _imp import (lock_held, acquire_lock, release_lock,\n                  get_frozen_object, is_frozen_package,\n                  init_frozen, is_builtin, is_frozen,\n                  _fix_co_filename, _frozen_module_names)\ntry:\n    from _imp import create_dynamic\nexcept ImportError:\n    # Platform doesn't support dynamic loading.\n    create_dynamic = None\n\nfrom importlib._bootstrap import _ERR_MSG, _exec, _load, _builtin_from_name\nfrom importlib._bootstrap_external import SourcelessFileLoader\n\nfrom importlib import machinery\nfrom importlib import util\nimport importlib\nimport os\nimport sys\nimport tokenize\nimport types\nimport warnings\n\nwarnings.warn(\"the imp module is deprecated in favour of importlib and slated \"\n              \"for removal in Python 3.12; \"\n              \"see the module's documentation for alternative uses\",\n              DeprecationWarning, stacklevel=2)\n\n# DEPRECATED\nSEARCH",
+      "prompt_tokens": 3083,
+      "cached_tokens": 3036,
+      "completion_tokens": 256,
+      "key": "r2/agent2/after-restart",
+      "matches": true,
+      "cold_ttft": 2.903
+     }
+    ],
+    "summary": {
+     "ttft_median": 0.197,
+     "after_restart_ttft_median": 0.221,
+     "first_after_restart_ttft": 0.189,
+     "speedup_vs_cold_median": 14.441,
+     "reused_fraction_median": 0.985,
+     "decode_share": 0.43,
+     "decode_tok_s": 339.8,
+     "matches_reference": "9/9",
+     "peak_memory_gb": 2.56,
+     "disk_read_gb": 0.876,
+     "disk_written_gb": 0.363
+    },
+    "cache_dir_gb": 0.363
+   }
+  },
+  "agents": {
+   "purgekv": {
+    "rows": [
+     {
+      "ttft": 4.587,
+      "total_s": 8.248,
+      "text": "Here's a Python code snippet that should help you with the tasks you mentioned:\n\n```python\nimport os\nimport warnings\nimport re\nimport sys\nimport importlib.util\n\n# Part 1: top-level interface.\n\ndef getcaps():\n    \"\"\"Return a dictionary containing the mailcap database.\n\n    The dictionary maps a MIME type (in all lowercase, e.g. 'text/plain')\n    to a list of dictionaries corresponding to mailcap entries.  The list\n    collects all the entries for that MIME type from all available mailcap\n    files.  Each dictionary contains key-value pairs for that MIME type,\n    where the viewing command is stored with the key \"view\".\n\n    \"\"\"\n    caps = {}\n    lineno = 0\n    for mailcap in listmailcapfiles():\n        try:\n            fp = open(mailcap, 'r')\n        except OSError:\n            continue\n        with fp:\n            morecaps, lineno = _readmailcapfile(fp, lineno)\n        for key, value in morecaps.items():\n            if not key in caps:\n                caps[key] = value\n            else:\n                caps[key] = caps[key] + value\n    return caps\n\ndef _readmailcapfile(fp, lineno):\n    \"\"\"Read a mail",
+      "prompt_tokens": 3359,
+      "cached_tokens": 0,
+      "completion_tokens": 256,
+      "key": "r0/agent0",
+      "matches": true,
+      "cold_ttft": 3.189
+     },
+     {
+      "ttft": 4.107,
+      "total_s": 7.445,
+      "text": "The provided code is a mix of Python modules, each with its own implementation. Here's a brief overview of what each module does:\n\n1. `chunk.py`: This module defines a `Chunk` class, which is used to read and write IFF chunks. It provides methods for reading chunks, skipping the end of a chunk, and seeking to a specific position in the chunk.\n\n2. `nturl2path.py`: This module provides functions for converting NT URLs to file URLs and vice versa. It uses the `urllib.parse` module to perform the conversions.\n\n3. `keyword.py`: This module defines a list of keywords (from \"Grammar/python.gram\") and a list of soft keywords (from \"Grammar/Tokens\"). It also defines a function `iskeyword` and a function `issoftkeyword`.\n\n4. `dis.py`: This module defines a function `dis` for disassembling classes, methods, functions, and other compiled objects. It uses the `sys.last_traceback` object to get the last traceback and then disassembles the last traceback.\n\n5. `url2pathname.py`: This module provides a function `url2pathname` for converting NT URLs to file URLs and vice versa.\n\n6. `pathname2url.py`:",
+      "prompt_tokens": 3450,
+      "cached_tokens": 47,
+      "completion_tokens": 256,
+      "key": "r0/agent1",
+      "matches": true,
+      "cold_ttft": 3.364
+     },
+     {
+      "ttft": 4.441,
+      "total_s": 7.442,
+      "text": "The provided code is a Python module named `gettext.py` that provides internationalization (I18N) and localization (L10N) support for Python programs. \n\nHere are the key points about the code:\n\n1. **Importing Modules**: The module imports various Python modules, including `operator`, `os`, `re`, `sys`, and `import operator`.\n\n2. **Defining Constants**: The module defines several constants, including `__all__`, `default_localedir`, `token_pattern`, `c2py_ops`, and `_error`.\n\n3. **Defining Functions**: The module defines several functions, including `_tokenize`, `_parse`, `_as_int`, `c2py`, `NullTranslations`, `gettext`, `ngettext`, `pgettext`, `npgettext`, and `dnpgettext`.\n\n4. **Defining Classes**: The module defines two classes, `GNUTranslations` and `NullTranslations`, which inherit from `NullTranslations`.\n\n5. **Defining Attributes**: The module defines several attributes, including `info`, `charset`, `install`, `textdomain`, `dgettext`, `dngettext`, `gettext`, `ngettext`, `pgettext`, `npgettext`, and `dnpgettext`.\n\n6.",
+      "prompt_tokens": 3392,
+      "cached_tokens": 47,
+      "completion_tokens": 256,
+      "key": "r0/agent2",
+      "matches": true,
+      "cold_ttft": 3.342
+     },
+     {
+      "ttft": 0.412,
+      "total_s": 0.51,
+      "text": "You need to run the tests again.",
+      "prompt_tokens": 3825,
+      "cached_tokens": 3615,
+      "completion_tokens": 9,
+      "key": "r1/agent0",
+      "matches": true,
+      "cold_ttft": 3.818
+     },
+     {
+      "ttft": 0.411,
+      "total_s": 0.566,
+      "text": "Next: Run the tests again to identify the failing test(s).",
+      "prompt_tokens": 3916,
+      "cached_tokens": 3706,
+      "completion_tokens": 14,
+      "key": "r1/agent1",
+      "matches": true,
+      "cold_ttft": 3.939
+     },
+     {
+      "ttft": 0.428,
+      "total_s": 0.591,
+      "text": "The test suite has been successfully run, with no failures reported.",
+      "prompt_tokens": 3858,
+      "cached_tokens": 3648,
+      "completion_tokens": 14,
+      "key": "r1/agent2",
+      "matches": true,
+      "cold_ttft": 4.226
+     },
+     {
+      "ttft": 1.524,
+      "total_s": 1.619,
+      "text": "You need to run the tests again.",
+      "prompt_tokens": 4043,
+      "cached_tokens": 3834,
+      "completion_tokens": 9,
+      "key": "r2/agent0/after-restart",
+      "matches": true,
+      "cold_ttft": 5.46
+     },
+     {
+      "ttft": 0.436,
+      "total_s": 0.671,
+      "text": "Next: Analyze the test results to identify the specific test that failed and understand why it failed.",
+      "prompt_tokens": 4139,
+      "cached_tokens": 3930,
+      "completion_tokens": 21,
+      "key": "r2/agent1/after-restart",
+      "matches": true,
+      "cold_ttft": 5.212
+     },
+     {
+      "ttft": 0.492,
+      "total_s": 0.652,
+      "text": "The test suite has been successfully run again, with no failures reported.",
+      "prompt_tokens": 4081,
+      "cached_tokens": 3872,
+      "completion_tokens": 15,
+      "key": "r2/agent2/after-restart",
+      "matches": true,
+      "cold_ttft": 4.489
+     }
+    ],
+    "summary": {
+     "ttft_median": 0.428,
+     "after_restart_ttft_median": 0.492,
+     "first_after_restart_ttft": 1.524,
+     "speedup_vs_cold_median": 9.124,
+     "reused_fraction_median": 0.946,
+     "decode_share": 0.393,
+     "decode_tok_s": 77.1,
+     "matches_reference": "9/9",
+     "peak_memory_gb": 2.49,
+     "disk_read_gb": 1.881,
+     "disk_written_gb": 0.401
+    },
+    "cache_dir_gb": 0.401
+   },
+   "purgekv-spec": {
+    "rows": [
+     {
+      "ttft": 3.69,
+      "total_s": 5.132,
+      "text": "Here's a Python code snippet that should help you with the tasks you mentioned:\n\n```python\nimport os\nimport warnings\nimport re\nimport sys\nimport importlib.util\n\n# Part 1: top-level interface.\n\ndef getcaps():\n    \"\"\"Return a dictionary containing the mailcap database.\n\n    The dictionary maps a MIME type (in all lowercase, e.g. 'text/plain')\n    to a list of dictionaries corresponding to mailcap entries.  The list\n    collects all the entries for that MIME type from all available mailcap\n    files.  Each dictionary contains key-value pairs for that MIME type,\n    where the viewing command is stored with the key \"view\".\n\n    \"\"\"\n    caps = {}\n    lineno = 0\n    for mailcap in listmailcapfiles():\n        try:\n            fp = open(mailcap, 'r')\n        except OSError:\n            continue\n        with fp:\n            morecaps, lineno = _readmailcapfile(fp, lineno)\n        for key, value in morecaps.items():\n            if not key in caps:\n                caps[key] = value\n            else:\n                caps[key] = caps[key] + value\n    return caps\n\ndef _readmailcapfile(fp, lineno):\n    \"\"\"Read a mail",
+      "prompt_tokens": 3359,
+      "cached_tokens": 0,
+      "completion_tokens": 256,
+      "key": "r0/agent0",
+      "matches": true,
+      "cold_ttft": 3.189
+     },
+     {
+      "ttft": 3.562,
+      "total_s": 6.475,
+      "text": "The provided code is a mix of Python modules, each with its own implementation. Here's a brief overview of what each module does:\n\n1. `chunk.py`: This module defines a `Chunk` class, which is used to read and write IFF chunks. It provides methods for reading chunks, skipping the end of a chunk, and seeking to a specific position in the chunk.\n\n2. `nturl2path.py`: This module provides functions for converting NT URLs to file URLs and vice versa. It uses the `urllib.parse` module to perform the conversions.\n\n3. `keyword.py`: This module defines a list of keywords (from \"Grammar/python.gram\") and a list of soft keywords (from \"Grammar/Tokens\"). It also defines a function `iskeyword` and a function `issoftkeyword`.\n\n4. `dis.py`: This module defines a function `dis` for disassembling classes, methods, functions, and other compiled objects. It uses the `sys.last_traceback` object to get the last traceback and then disassembles the last traceback.\n\n5. `url2pathname.py`: This module provides a function `url2pathname` for converting NT URLs to file URLs and vice versa.\n\n6. `pathname2url.py`:",
+      "prompt_tokens": 3450,
+      "cached_tokens": 47,
+      "completion_tokens": 256,
+      "key": "r0/agent1",
+      "matches": true,
+      "cold_ttft": 3.364
+     },
+     {
+      "ttft": 3.983,
+      "total_s": 6.699,
+      "text": "The provided code is a Python module named `gettext.py` that provides internationalization (I18N) and localization (L10N) support for Python programs. \n\nHere are the key points about the code:\n\n1. **Importing Modules**: The module imports various Python modules, including `operator`, `os`, `re`, `sys`, and `import operator`.\n\n2. **Defining Constants**: The module defines several constants, including `__all__`, `default_localedir`, `token_pattern`, `c2py_ops`, and `_error`.\n\n3. **Defining Functions**: The module defines several functions, including `_tokenize`, `_parse`, `_as_int`, `c2py`, `NullTranslations`, `gettext`, `ngettext`, `pgettext`, `npgettext`, and `dnpgettext`.\n\n4. **Defining Classes**: The module defines two classes, `GNUTranslations` and `NullTranslations`, which inherit from `NullTranslations`.\n\n5. **Defining Attributes**: The module defines several attributes, including `info`, `charset`, `install`, `textdomain`, `dgettext`, `dngettext`, `gettext`, `ngettext`, `pgettext`, `npgettext`, and `dnpgettext`.\n\n6.",
+      "prompt_tokens": 3392,
+      "cached_tokens": 47,
+      "completion_tokens": 256,
+      "key": "r0/agent2",
+      "matches": true,
+      "cold_ttft": 3.342
+     },
+     {
+      "ttft": 0.327,
+      "total_s": 0.426,
+      "text": "You need to run the tests again.",
+      "prompt_tokens": 3825,
+      "cached_tokens": 3615,
+      "completion_tokens": 9,
+      "key": "r1/agent0",
+      "matches": true,
+      "cold_ttft": 3.818
+     },
+     {
+      "ttft": 0.325,
+      "total_s": 0.487,
+      "text": "Next: Run the tests again to identify the failing test(s).",
+      "prompt_tokens": 3916,
+      "cached_tokens": 3706,
+      "completion_tokens": 14,
+      "key": "r1/agent1",
+      "matches": true,
+      "cold_ttft": 3.939
+     },
+     {
+      "ttft": 0.332,
+      "total_s": 0.475,
+      "text": "The test suite has been successfully run, with no failures reported.",
+      "prompt_tokens": 3858,
+      "cached_tokens": 3648,
+      "completion_tokens": 14,
+      "key": "r1/agent2",
+      "matches": true,
+      "cold_ttft": 4.226
+     },
+     {
+      "ttft": 0.933,
+      "total_s": 0.97,
+      "text": "You need to run the tests again.",
+      "prompt_tokens": 4043,
+      "cached_tokens": 3834,
+      "completion_tokens": 9,
+      "key": "r2/agent0/after-restart",
+      "matches": true,
+      "cold_ttft": 5.46
+     },
+     {
+      "ttft": 0.479,
+      "total_s": 0.721,
+      "text": "Next: Analyze the test results to identify the specific test that failed and understand why it failed.",
+      "prompt_tokens": 4139,
+      "cached_tokens": 3930,
+      "completion_tokens": 21,
+      "key": "r2/agent1/after-restart",
+      "matches": true,
+      "cold_ttft": 5.212
+     },
+     {
+      "ttft": 0.477,
+      "total_s": 0.57,
+      "text": "The test suite has been successfully run again, with no failures reported.",
+      "prompt_tokens": 4081,
+      "cached_tokens": 3872,
+      "completion_tokens": 15,
+      "key": "r2/agent2/after-restart",
+      "matches": true,
+      "cold_ttft": 4.489
+     }
+    ],
+    "summary": {
+     "ttft_median": 0.332,
+     "after_restart_ttft_median": 0.479,
+     "first_after_restart_ttft": 0.933,
+     "speedup_vs_cold_median": 9.411,
+     "reused_fraction_median": 0.946,
+     "decode_share": 0.357,
+     "decode_tok_s": 107.2,
+     "matches_reference": "9/9",
+     "peak_memory_gb": 2.4,
+     "disk_read_gb": 1.0,
+     "disk_written_gb": 0.402
+    },
+    "cache_dir_gb": 0.402
+   }
+  }
+ }
+}

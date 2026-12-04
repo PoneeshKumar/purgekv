@@ -29,6 +29,8 @@ Workloads (sizes scale with --ctx):
             tool result. Then the server restarts and every agent takes one more turn.
   sessions  New sessions that share one long system prompt (as coding agents send).
             Then a restart and more new sessions.
+  edits     Like agents, but each turn asks for one function of the file in context,
+            rewritten in full: long replies that copy the prompt, as real edits do.
   volatile  Like sessions, but the system prompt starts with a line that changes on
             every request (a session id and a timestamp), as some agent harnesses do.
             Prefix caching cannot reuse anything here; it measures the cost of that.
@@ -47,6 +49,8 @@ ENGINES = {
     "mlx-lm": ("{py} -m mlx_lm server --model {model} --port {port}", "--prompt-cache-bytes {ram_bytes}", "{model}"),
     "purgekv": ("{py} -m purgekv.server --model {model} --port {port} --kv-dir {cache_dir}",
                 "--prompt-cache-bytes {ram_bytes}", "{model}"),
+    "purgekv-spec": ("{py} -m purgekv.server --model {model} --port {port} --kv-dir {cache_dir} --spec",
+                     "--prompt-cache-bytes {ram_bytes}", "{model}"),
     # Other servers: their executables must be on PATH. HOME is pointed at the cache
     # folder so oMLX does not write its settings into ~/.omlx.
     "omlx": ("env HOME={cache_dir}/home omlx serve --model-dir {model_dir} --port {port} "
@@ -217,9 +221,11 @@ class Engine:
                         if ttft is None:
                             ttft = time.perf_counter() - t0
                         text.append(c)
+        total = time.perf_counter() - t0
         cached = (usage.get("prompt_tokens_details") or {}).get("cached_tokens")
-        return {"ttft": round(ttft if ttft is not None else time.perf_counter() - t0, 3), "text": "".join(text),
-                "prompt_tokens": usage.get("prompt_tokens"), "cached_tokens": cached}
+        return {"ttft": round(ttft if ttft is not None else total, 3), "total_s": round(total, 3), "text": "".join(text),
+                "prompt_tokens": usage.get("prompt_tokens"), "cached_tokens": cached,
+                "completion_tokens": usage.get("completion_tokens")}
 
 
 # ---- workloads ----------------------------------------------------------------------
@@ -294,7 +300,42 @@ def scenario_sessions(args, volatile=False):
         yield ("think", args.think_s)
 
 
-SCENARIOS = {"agents": scenario_agents, "sessions": scenario_sessions,
+def scenario_edits(args):
+    """Coding agents that edit files: each turn asks for one function of a file in the
+    context, rewritten in full. Replies copy long runs of the prompt, as real edits do."""
+    import ast, random, sysconfig
+    lib = sysconfig.get_paths()["stdlib"]
+    files = sorted(f for f in os.listdir(lib) if f.endswith(".py"))
+    random.Random(3).shuffle(files)
+    work = []
+    for f in files:
+        try:
+            src = open(os.path.join(lib, f), encoding="utf-8").read()
+            fns = [n.name for n in ast.walk(ast.parse(src)) if isinstance(n, ast.FunctionDef)
+                   and 8 <= n.end_lineno - n.lineno <= 30 and not n.name.startswith("_")]
+        except (OSError, UnicodeDecodeError, SyntaxError):
+            continue
+        if len(src) / 3.4 <= args.ctx and len(fns) >= args.rounds + 1:
+            work.append((f, src, fns))
+        if len(work) == args.agents:
+            break
+    hist = {a: [{"role": "system", "content": "You are a coding agent. Reply with code only."},
+                {"role": "user", "content": f"Here is {f}:\n```python\n{src}\n```"}] for a, (f, src, _) in enumerate(work)}
+    for rnd in range(args.rounds + 1):
+        if rnd == args.rounds:
+            yield ("restart",)
+        for a, (f, _, fns) in enumerate(work):
+            if rnd > 0:
+                hist[a].append({"role": "user", "content": "Tests pass."})
+                hist[a].append({"role": "assistant", "content": "OK."})
+            hist[a].append({"role": "user", "content": f"Add type hints to {fns[rnd]}() in {f}. "
+                            "Reply with the whole updated function and nothing else."})
+            reply = yield ("chat", f"r{rnd}/agent{a}" + ("/after-restart" if rnd == args.rounds else ""), hist[a])
+            hist[a].append({"role": "assistant", "content": reply})
+            yield ("think", args.think_s)
+
+
+SCENARIOS = {"agents": scenario_agents, "edits": scenario_edits, "sessions": scenario_sessions,
              "volatile": lambda a: scenario_sessions(a, volatile=True)}
 
 
@@ -347,6 +388,11 @@ def summarize(rows, engine):
     return {"ttft_median": med(r["ttft"] for r in warm), "after_restart_ttft_median": med(r["ttft"] for r in after),
             "first_after_restart_ttft": after[0]["ttft"] if after else None,
             "speedup_vs_cold_median": med(speed), "reused_fraction_median": med(reuse),
+            "decode_share": (lambda t, d: round(d / t, 3) if t else None)(
+                sum(r.get("total_s", 0) for r in rows), sum(r.get("total_s", r["ttft"]) - r["ttft"] for r in rows)),
+            "decode_tok_s": (lambda n, d: round(n / d, 1) if d > 0 else None)(
+                sum((r.get("completion_tokens") or 1) - 1 for r in rows),
+                sum(r.get("total_s", r["ttft"]) - r["ttft"] for r in rows)),
             "matches_reference": f"{sum(r.get('matches', False) for r in rows)}/{len(rows)}",
             "peak_memory_gb": round(engine.io["peak_bytes"] / 1e9, 2),
             "disk_read_gb": round(engine.io["read_bytes"] / 1e9, 3),
@@ -359,17 +405,19 @@ def markdown(out):
              f"{out['args']['ram_gb'] or 'engine default'} GB · reference: {out['args']['reference']}", ""]
     for sc, engines in out["results"].items():
         lines += [f"## {sc}", "", "| engine | TTFT median | first request after restart | speedup vs no cache | "
-                  "reused | same reply as no cache | peak memory | SSD read / written | cache on disk |",
-                  "|---|---|---|---|---|---|---|---|---|"]
+                  "reused | decode share | decode tok/s | same reply as no cache | peak memory | SSD read / written | "
+                  "cache on disk |", "|---|---|---|---|---|---|---|---|---|---|---|"]
         for name, r in engines.items():
             if "error" in r:
-                lines.append(f"| {name} | failed: {r['error'][:80]} |||||||| ")
+                lines.append(f"| {name} | failed: {r['error'][:80]} |||||||||| ")
                 continue
             s = r["summary"]
             f = (lambda v, u="": "—" if v is None else f"{v}{u}")
             reused = "—" if s["reused_fraction_median"] is None else f"{s['reused_fraction_median']:.0%}"
             lines.append(f"| {name} | {f(s['ttft_median'], ' s')} | {f(s['first_after_restart_ttft'], ' s')} | "
                          f"{f(s['speedup_vs_cold_median'], '×')} | {reused} | "
+                         f"{'—' if s.get('decode_share') is None else format(s['decode_share'], '.0%')} | "
+                         f"{f(s.get('decode_tok_s'))} | "
                          f"{s['matches_reference']} | {s['peak_memory_gb']} GB | "
                          f"{s['disk_read_gb']} / {s['disk_written_gb']} GB | {r['cache_dir_gb']} GB |")
         lines.append("")
@@ -384,7 +432,8 @@ def markdown(out):
               "Speedup is the reference's time to first token for the same request divided by the engine's. Peak "
               "memory is the server process's phys_footprint (GPU memory included). SSD read and written count only "
               "what the server did after it loaded the model. Reused is cached_tokens / prompt_tokens, for engines "
-              "that report it. Cache on disk is what the server left in its cache directory, model excluded.", ""]
+              "that report it. Decode share is the time after the first token over the whole request time, summed over the "
+              "workload; decode tok/s is the tokens after the first over that time. Cache on disk is what the server left in its cache directory, model excluded.", ""]
     return "\n".join(lines)
 
 
